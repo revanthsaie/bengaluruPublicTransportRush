@@ -1,12 +1,11 @@
 # TODO
 
-**Milestone:** v0.1.0 — playable game · **Target:** 2026-12-18 · **Status:** done, pending your playtest
+**Milestone:** v0.2.0 — real Bengaluru · **Target:** M1–M2 2026-12-18 (done), M3–M4 next session
 
-- [x] Core loop: stops, lines, buses, passengers, overflow, score
-- [x] Transfers between lines (BFS routing)
-- [x] Pause + 2x speed
-- [x] Weekly reward
-- [x] Sounds
-- [x] River + bridges
-- [ ] Your playtest: tune difficulty if it feels too easy/hard
-- [ ] Merge to develop/main and tag v0.1.0 (needs your OK)
+- [x] M1 Pipeline: OSM roads, places, lakes/parks, start hubs → `src/data/bengaluru.json`
+- [x] M2 Real map rendering, random start, map grows per day, real stop names
+- [x] M3 Lines follow roads (A*), buses drive real paths, time-of-day gravity commuters (pulled in early)
+- [ ] Your playtest on a few start areas
+- [ ] Fix detours: add `unclassified` (maybe `residential`) roads to the routing graph; check JSON size
+- [ ] M4 Census 2011 ward population for home weights (needs a file download, ask first)
+- [ ] Tune difficulty, tag v0.2.0

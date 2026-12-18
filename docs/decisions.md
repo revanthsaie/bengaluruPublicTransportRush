@@ -8,3 +8,9 @@
 | 2026-12-18 | Light street-map look | User asked for a modern phone-map style | Neon night, pixel art |
 | 2026-12-18 | BFS hop-count routing | Supports transfers, cheap | Time-weighted shortest path |
 | 2026-12-18 | Conda env `publictransport` (Python 3.12) only for the local server | One env per project rule | Skipping conda |
+| 2026-12-18 | v0.2: real Bengaluru from OpenStreetMap, built by a Python pipeline into one JSON | Real roads/places; vector drawing avoids OSM tile-server limits | Map tiles + Leaflet (tile usage policy, heavier) |
+| 2026-12-18 | Only motorway…tertiary roads | Whole street network is too much to draw and route | Residential streets |
+| 2026-12-18 | Lines follow roads via A* on the road graph | User: "drawing in the air" felt fake | Straight lines |
+| 2026-12-18 | Time-of-day gravity model for commuters | No open origin–destination data for Bengaluru found | Weighted random |
+| 2026-12-18 | Dropped river + bridges | No meaningful river in Bengaluru | Lakes as obstacles |
+| 2026-12-18 | Merged v0.1 to main locally and tagged v0.1.0 (no PR) | User approved a local checkpoint | GitHub PR (no remote yet) |

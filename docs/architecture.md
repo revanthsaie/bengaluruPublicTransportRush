@@ -1,36 +1,36 @@
-# Architecture
+# Architecture (v0.2)
 
-Single file: `src/index.html`. World is a fixed 1600×1000 box scaled to fit the window; the background map is drawn once per resize into an offscreen canvas.
+```mermaid
+flowchart LR
+  subgraph Pipeline["src/pipeline/build_city.py (conda env publictransport)"]
+    OP[(Overpass API)] --> R[major roads graph]
+    OP --> P[named places by type]
+    OP --> A[lakes + parks]
+    P --> H[start hubs: neighbourhoods with every place type within 2.8 km]
+  end
+  R & P & A & H --> J[src/data/bengaluru.json]
+  J --> G[src/index.html]
+```
 
+## JSON format (metres, origin = bbox centre, y points south)
+- `roads.nodes`: flat `[x0,y0,x1,y1,…]`
+- `roads.edges`: `[a, b, length_m, class, nameIdx, [x,y,…]]`, geometry starts at node `a`; class 0–4 = motorway…tertiary
+- `places`: `[name, type, x, y, weight]`, type index into `types` (home, office, shop, school, college, hospital); weight = residential km² within 900 m (homes only)
+- `hubs`: `[name, x, y, placesNearby]`
+- `areas.water` / `areas.parks`: flat rings
+
+## Game
 ```mermaid
 flowchart TD
-  subgraph State[S: game state]
-    Stops[stops: id, x, y, type, queue, overflow]
-    Lines[lines: colour, stop ids, loop, buses]
-  end
-  Pointer[pointerdown/move/up] --> tryAdd[tryAdd: extend / undo / close loop / bridge check]
-  tryAdd --> Lines
-  Lines --> Routing[computeRouting: BFS from every stop of each type]
-  Stops --> Routing
-  Loop[requestAnimationFrame] --> Sim[sim dt: clock, spawn, buses, overflow]
-  Sim --> Serve[serveStop: drop off, transfer, board]
-  Routing --> Serve
-  Loop --> Draw[draw: lines, stops, buses, fx]
+  Load[fetch JSON → road graph + grids] --> New[newGame: random hub, place pool sorted by distance]
+  New --> Loop[requestAnimationFrame]
+  Loop --> Sim[sim: clock, day/reveal growth, spawn stops + commuters, buses, overflow]
+  Loop --> Draw[cached background re-rendered on camera drift, lines/stops/buses in screen space]
+  Edit[drag between stops] --> Astar[A* on road graph → cached path]
+  Astar --> Sim
 ```
 
-## Passenger routing
-For each place type T, `dist[T][stop]` = hops to the nearest stop of type T.
-- **Board** line L at stop s if some other stop on L is closer to T than s.
-- **Get off** at the destination type, or at the stop on L that is closest to T (to transfer).
-This can't loop: after a transfer at distance d, another line at that stop reaches d−1.
-
-```mermaid
-sequenceDiagram
-  participant P as Passenger (wants 🏢)
-  participant R as Red line
-  participant B as Blue line
-  P->>R: boards at 🏠 (red reaches a stop 1 hop from 🏢)
-  R->>P: gets off at shared stop
-  P->>B: boards blue
-  B->>P: gets off at 🏢, +1 score
-```
+### Commuters (gravity model)
+1. Origin stop ∝ phase weight for its type (× housing weight for homes).
+2. Destination type ∝ phase trip mix × Σ exp(−distance / 3 km) over stops of that type.
+3. Routing on the bus network: BFS hops per type; board if the line gets you closer, change at the stop where it gets closest.

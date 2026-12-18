@@ -9,3 +9,15 @@
 1. Play a few rounds and note anything that feels too easy, too hard or confusing.
 2. Merge `feature/core-game` → `develop` → `main`, tag v0.1.0 (needs your OK).
 3. Pick one BACKLOG item if you want a v0.2.
+
+## 2026-12-18/19 — session 1, part 2 (v0.2 real Bengaluru)
+**Done:** tagged v0.1.0 locally. Built the OSM pipeline (2,032 real places, 12.9k road segments, 449 start areas, 1.0 MB JSON). Rewrote the game: real map, random start, daily growth, road-following lines, gravity-model commuters. Scripted test: lines route on roads, map grows days 1→3, game over works.
+
+**Where we stopped:** branch `feature/real-bengaluru`, committed, not merged.
+
+**Known issue:** only tertiary-and-up roads, so some routes take long detours (e.g. 3.6 km by road for 1.4 km straight).
+
+**Next steps:**
+1. Play 2–3 rounds in different start areas.
+2. Add `unclassified` roads to the pipeline and compare detours vs file size.
+3. Census population weights (M4), then tag v0.2.0.

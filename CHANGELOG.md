@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.2.0 — unreleased
+### Added
+- Real Bengaluru map from OpenStreetMap (roads, lakes, parks), drawn as vectors
+- Stops are real named places: neighbourhoods, offices/tech parks, malls, schools, colleges, hospitals
+- Lines follow roads (A* on the road graph); buses drive the actual path
+- Time-of-day gravity model for commuters; day clock with morning/evening rush
+- Random start neighbourhood; the playable area grows each day
+- Python pipeline `src/pipeline/build_city.py` with Overpass retry + mirrors
+### Removed
+- River and bridge tokens
+
 ## v0.1.0 — 2026-12-18
 ### Added
 - Endless bus-network game in a single HTML file
