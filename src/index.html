@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Rush Hour Routes</title>
+<style>
+  :root { --ink:#1d1d1f; --sub:#6e6e73; --card:rgba(255,255,255,.88); }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#f4f1ea;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif; color:var(--ink);
+    -webkit-user-select:none; user-select:none; }
+  canvas { display:block; touch-action:none; }
+  .card { background:var(--card); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    border-radius:14px; box-shadow:0 2px 10px rgba(0,0,0,.12); padding:8px 12px; pointer-events:auto; }
+  #top, #bottom { position:fixed; left:0; right:0; display:flex; gap:10px; padding:12px;
+    pointer-events:none; align-items:flex-start; flex-wrap:wrap; }
+  #top { top:0; justify-content:space-between; }
+  #bottom { bottom:0; justify-content:center; align-items:flex-end; }
+  #score { font-size:26px; font-weight:700; line-height:1; }
+  .sub { font-size:12px; color:var(--sub); margin-top:3px; }
+  #clock { font-weight:600; font-size:15px; text-align:center; }
+  .bar { height:5px; width:150px; background:#e5e1d8; border-radius:3px; margin-top:6px; overflow:hidden; }
+  .bar i { display:block; height:100%; width:0; background:#1a73e8; }
+  .btns { display:flex; gap:6px; padding:6px; }
+  button { font:inherit; border:0; border-radius:9px; background:#f0eee9; padding:6px 10px; cursor:pointer; color:var(--ink); }
+  button:hover { background:#e6e3dc; }
+  button.on { background:#1a73e8; color:#fff; }
+  #palette { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .chip { display:flex; align-items:center; gap:5px; padding:3px 4px 3px 6px; border-radius:10px; background:#f7f5f0; font-size:13px; }
+  .chip button { padding:2px 7px; font-size:13px; }
+  .dot { width:16px; height:16px; border-radius:50%; display:inline-block; border:3px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.12); }
+  .dot.free { background:transparent !important; border:3px dashed; box-shadow:none; }
+  #inv, #legend { font-size:13px; display:flex; gap:10px; align-items:center; }
+  .leg { display:flex; align-items:center; gap:3px; }
+  .pdot { width:9px; height:9px; border-radius:50%; display:inline-block; }
+  #toast { position:fixed; top:84px; left:50%; transform:translateX(-50%) translateY(-10px); opacity:0;
+    transition:.2s; background:#1d1d1f; color:#fff; padding:8px 14px; border-radius:20px; font-size:14px; pointer-events:none; }
+  #toast.show { opacity:.92; transform:translateX(-50%); }
+  #modal { position:fixed; inset:0; background:rgba(30,30,30,.25); display:flex; align-items:center; justify-content:center; }
+  #modal.hidden { display:none; }
+  .sheet { background:#fff; border-radius:20px; padding:24px 26px; max-width:460px; width:calc(100% - 32px);
+    box-shadow:0 10px 40px rgba(0,0,0,.25); }
+  .sheet h1 { margin:0 0 4px; font-size:26px; }
+  .sheet h2 { margin:0 0 4px; font-size:21px; }
+  .sheet p { color:var(--sub); margin:4px 0 12px; }
+  .sheet ul { padding-left:18px; margin:0 0 16px; line-height:1.5; font-size:14px; }
+  .sheet .go { width:100%; background:#1a73e8; color:#fff; font-weight:600; padding:12px; font-size:16px; border-radius:12px; }
+  .sheet .go:hover { background:#1662c4; }
+  .keys { font-size:12px; color:var(--sub); text-align:center; margin-top:10px; }
+  .choices { display:flex; gap:12px; }
+  .choice { flex:1; text-align:left; padding:14px; border-radius:14px; background:#f4f2ec; }
+  .choice .ic { font-size:30px; }
+  .choice b { display:block; margin:6px 0 2px; }
+  .choice span { font-size:13px; color:var(--sub); }
+  .choice:hover { background:#e8f0fe; }
+  .stat { font-size:44px; font-weight:800; margin:6px 0; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="top">
+  <div class="card"><div id="score">0</div><div class="sub">delivered · best <span id="best">0</span></div></div>
+  <div class="card"><div id="clock">Week 1 · Mon</div><div class="bar"><i id="weekBar"></i></div></div>
+  <div class="card btns">
+    <button id="bPause" title="Pause (Space)">⏸</button>
+    <button id="b1" class="on" title="Normal speed (1)">1×</button>
+    <button id="b2" title="Fast (2)">2×</button>
+    <button id="bMute" title="Sound (M)">🔊</button>
+  </div>
+</div>
+
+<div id="bottom">
+  <div class="card" id="legend"></div>
+  <div class="card" id="palette"></div>
+  <div class="card" id="inv"></div>
+</div>
+
+<div id="toast"></div>
+<div id="modal" class="hidden"><div class="sheet" id="sheet"></div></div>
+
+<script>
+'use strict';
+/*
+ * Rush Hour Routes — an endless bus-network game in one file.
+ *
+ * Layout of this script:
+ *   1. Constants and helpers
+ *   2. Map generation + background rendering (streets, river, parks)
+ *   3. Game state, spawning, routing (BFS), bus simulation
+ *   4. Line editing (pointer input)
+ *   5. Rendering (canvas) and HUD (HTML)
+ *   6. Audio, modals, main loop
+ *
+ * World coordinates are a fixed 1600x1000 box, scaled to fit the window.
+ */
+
+// ---------- 1. Constants and helpers ----------
+const W = 1600, H = 1000;
+const TYPES = [
+  { name: 'Home',     icon: '🏠', color: '#2e9d5b' },
+  { name: 'Office',   icon: '🏢', color: '#3b6fd8' },
+  { name: 'Shop',     icon: '🛍️', color: '#d6408a' },
+  { name: 'School',   icon: '🎓', color: '#f29b18' },
+  { name: 'Hospital', icon: '🏥', color: '#7b4bd1' },
+];
+const LINE_COLORS = ['#e8453c', '#1a73e8', '#f4b400', '#0f9d76', '#9c27b0', '#ff7a1a', '#4e5d6c'];
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const CFG = {
+  stopCap: 8,          // waiting passengers before a stop starts to overflow
+  overflowTime: 20,    // seconds of overcrowding until game over
+  recoverTime: 10,     // seconds for a full ring to drain
+  weekLen: 45,         // seconds per in-game week
+  busSpeed: 115,       // world px per second
+  dwellBase: 0.3, dwellPer: 0.12,
+  maxStops: 40,
+  riverW: 44,
+};
+const BEST_KEY = 'rushHourRoutes.best';
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const $ = id => document.getElementById(id);
+
+/** True when segment p1-p2 properly intersects segment p3-p4. */
+function segIntersect(p1, p2, p3, p4) {
+  const o = (a, b, c) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+  return o(p1, p2, p3) !== o(p1, p2, p4) && o(p3, p4, p1) !== o(p3, p4, p2);
+}
+/** Distance from point p to segment a-b. */
+function distToSeg(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1;
+  const t = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / l2, 0, 1);
+  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+}
+
+// ---------- 2. Map generation + background ----------
+let map = null;          // { river:[pts], roads:{minor,major}, parks, labels }
+let cv = $('c'), ctx = cv.getContext('2d');
+let dpr = 1, scale = 1, offX = 0, offY = 0, bg = null, view = null;
+
+/** Build a random city map: one winding river, a street grid, parks and district names. */
+function genMap() {
+  const vertical = Math.random() < 0.5;
+  const flip = Math.random() < 0.5;
+  const ph = rnd(0, 6.28);
+  const river = [];
+  const span = vertical ? H : W, cross = vertical ? W : H;
+  const base = flip ? cross * 0.31 : cross * 0.69;
+  for (let k = 0; k <= 80; k++) {
+    const s = k / 80;
+    const along = -1200 + s * (span + 2400);
+    const u = along / span;
+    const perp = base + Math.sin(u * Math.PI * 2.1 + ph) * 55 + Math.sin(u * Math.PI * 5.3 + ph * 2) * 16;
+    river.push(vertical ? { x: perp, y: along } : { x: along, y: perp });
+  }
+  const minor = [], major = [];
+  let i = 0;
+  for (let x = -1200 + rnd(0, 60); x < W + 1200; x += rnd(70, 105), i++)
+    (i % 4 === 1 ? major : minor).push([{ x, y: -1200 }, { x, y: H + 1200 }]);
+  i = 0;
+  for (let y = -1200 + rnd(0, 60); y < H + 1200; y += rnd(70, 105), i++)
+    (i % 4 === 1 ? major : minor).push([{ x: -1200, y }, { x: W + 1200, y }]);
+  const dy = rnd(-0.5, 0.5);
+  major.push([{ x: -1200, y: H / 2 - 1200 * (0.6 + dy) }, { x: W + 1200, y: H / 2 + 1200 * (0.6 + dy) }]);
+  const parks = [];
+  for (let n = 0; n < 7; n++) {
+    const p = { x: rnd(-200, W + 200), y: rnd(-100, H + 100), rx: rnd(50, 110), ry: rnd(35, 75), rot: rnd(0, 3) };
+    if (distToRiver(p, river) > CFG.riverW + p.rx) parks.push(p);
+  }
+  const names = ['OLD TOWN', 'NORTHGATE', 'RIVERSIDE', 'MARKET HILL', 'ELM PARK', 'DOCKLANDS', 'WESTFIELD', 'SUNNYVALE']
+    .sort(() => Math.random() - 0.5);
+  const labels = [[0.2, 0.18], [0.8, 0.2], [0.5, 0.5], [0.18, 0.82], [0.82, 0.8]]
+    .map(([fx, fy], k) => ({ x: fx * W, y: fy * H, text: names[k] }))
+    .filter(l => distToRiver(l, river) > 60);
+  map = { river, roads: { minor, major }, parks, labels };
+}
+
+function distToRiver(p, river = map.river) {
+  let d = Infinity;
+  for (let k = 0; k < river.length - 1; k++) d = Math.min(d, distToSeg(p, river[k], river[k + 1]));
+  return d;
+}
+function crossesRiver(a, b) {
+  const r = map.river;
+  for (let k = 0; k < r.length - 1; k++) if (segIntersect(a, b, r[k], r[k + 1])) return true;
+  return false;
+}
+
+function strokePath(g, pts, w, color) {
+  g.beginPath(); g.moveTo(pts[0].x, pts[0].y);
+  for (const p of pts.slice(1)) g.lineTo(p.x, p.y);
+  g.lineWidth = w; g.strokeStyle = color; g.stroke();
+}
+
+/** Paint the static map (everything visible in the window) into an offscreen canvas. */
+function renderBg() {
+  const k = scale * dpr;
+  bg = document.createElement('canvas');
+  bg.width = cv.width; bg.height = cv.height;
+  const g = bg.getContext('2d');
+  g.setTransform(k, 0, 0, k, offX * dpr, offY * dpr);
+  view = { x: -offX / scale, y: -offY / scale, w: cv.width / k, h: cv.height / k };
+  g.fillStyle = '#f4f1ea'; g.fillRect(view.x, view.y, view.w, view.h);
+  g.fillStyle = '#d4ecc6';
+  for (const p of map.parks) { g.beginPath(); g.ellipse(p.x, p.y, p.rx, p.ry, p.rot, 0, 7); g.fill(); }
+  g.lineCap = 'butt';
+  for (const r of map.roads.minor) strokePath(g, r, 8, '#e4dfd3');
+  for (const r of map.roads.minor) strokePath(g, r, 6, '#ffffff');
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  strokePath(g, map.river, CFG.riverW + 4, '#94c3ee');
+  strokePath(g, map.river, CFG.riverW, '#aad3f7');
+  g.lineCap = 'butt';
+  for (const r of map.roads.major) strokePath(g, r, 12, '#efd28c');
+  for (const r of map.roads.major) strokePath(g, r, 9, '#fdf0c8');
+  g.font = '600 14px -apple-system, BlinkMacSystemFont, sans-serif';
+  g.textAlign = 'center'; g.fillStyle = 'rgba(120,112,98,.55)';
+  if ('letterSpacing' in g) g.letterSpacing = '3px';
+  for (const l of map.labels) g.fillText(l.text, l.x, l.y);
+}
+
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  const w = innerWidth, h = innerHeight;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  scale = Math.min(w / W, h / H);
+  offX = (w - W * scale) / 2; offY = (h - H * scale) / 2;
+  renderBg();
+}
+
+// ---------- 3. Game state, spawning, routing, simulation ----------
+let S = null;            // the whole game state
+let best = +(localStorage.getItem(BEST_KEY) || 0);
+let drag = null;         // active line-drawing gesture
+let fx = [];             // floating "+1" effects
+
+/** Start a fresh game on a new random map. */
+function newGame() {
+  genMap(); resize();
+  S = {
+    t: 0, week: 1, weekT: 0, score: 0,
+    stops: [], stopMap: new Map(), lines: [], dist: [],
+    nextId: 1, nextLineId: 1, stopT: 12, spawnAcc: 0,
+    busesFree: 3, linesUnlocked: 3, bridgeTotal: 2, bridgesUsed: 0, cap: 6, capUps: 0,
+    forceTypes: [], paused: false, speed: 1, over: false, modal: null, overStop: null,
+    paletteDirty: true,
+  };
+  drag = null; fx = [];
+  for (const t of [0, 1, 2]) spawnStop(t, true);
+}
+
+function stop(id) { return S.stopMap.get(id); }
+
+/** Weighted random place type; school and hospital unlock in weeks 2 and 3. */
+function pickType() {
+  if (S.forceTypes.length) return S.forceTypes.shift();
+  const w = [4, 2.5, 2, S.week >= 2 ? 0.8 : 0, S.week >= 3 ? 0.5 : 0];
+  let r = Math.random() * w.reduce((a, b) => a + b);
+  for (let t = 0; t < w.length; t++) { r -= w[t]; if (r < 0) return t; }
+  return 0;
+}
+
+/** Place a new stop inside the (growing) city area, away from other stops and the river. */
+function spawnStop(type, quiet) {
+  const grow = clamp(0.24 + 0.12 * (S.week - 1) + S.t * 0.0012, 0, 1);
+  const rx = grow * W * 0.47, ry = grow * H * 0.45;
+  for (let tries = 0; tries < 120; tries++) {
+    const a = rnd(0, Math.PI * 2), m = Math.sqrt(Math.random());
+    const p = { x: W / 2 + Math.cos(a) * rx * m, y: H / 2 + Math.sin(a) * ry * m };
+    if (p.x < 70 || p.x > W - 70 || p.y < 100 || p.y > H - 120) continue;
+    if (S.stops.some(s => dist(s, p) < 95)) continue;
+    if (distToRiver(p) < CFG.riverW / 2 + 30) continue;
+    const s = { id: S.nextId++, x: p.x, y: p.y, type: type ?? pickType(), q: [], over: 0, born: quiet ? -1 : S.t };
+    S.stops.push(s); S.stopMap.set(s.id, s);
+    computeRouting(); S.paletteDirty = true;
+    if (!quiet) beep(520, 0.12, 'triangle', 0.05);
+    return s;
+  }
+  return null;
+}
+
+/** A new passenger appears at a random stop, wanting a different kind of place. */
+function spawnPassenger() {
+  const s = S.stops[Math.floor(Math.random() * S.stops.length)];
+  const present = [...new Set(S.stops.map(x => x.type))].filter(t => t !== s.type);
+  if (!present.length) return;
+  s.q.push({ dest: present[Math.floor(Math.random() * present.length)] });
+}
+
+/** Call cb(aId, bId) for every segment of a line, including a loop's closing segment. */
+function forEachSeg(L, cb) {
+  const n = L.stops.length;
+  for (let k = 0; k < n - 1; k++) cb(L.stops[k], L.stops[k + 1]);
+  if (L.loop && n > 2) cb(L.stops[n - 1], L.stops[0]);
+}
+
+/**
+ * Routing: for each place type T, a multi-source BFS from every stop of type T gives
+ * dist[T][stop] = how many hops away the nearest T is. Passengers ride a line if it gets
+ * them closer, and change buses at the stop where their line gets closest.
+ */
+function computeRouting() {
+  const adj = new Map(S.stops.map(s => [s.id, new Set()]));
+  for (const L of S.lines) forEachSeg(L, (a, b) => { adj.get(a).add(b); adj.get(b).add(a); });
+  S.dist = TYPES.map((_, T) => {
+    const d = new Map(), q = [];
+    for (const s of S.stops) if (s.type === T) { d.set(s.id, 0); q.push(s.id); }
+    for (let h = 0; h < q.length; h++)
+      for (const v of adj.get(q[h])) if (!d.has(v)) { d.set(v, d.get(q[h]) + 1); q.push(v); }
+    return d;
+  });
+  let used = 0;
+  for (const L of S.lines) forEachSeg(L, (a, b) => { if (crossesRiver(stop(a), stop(b))) used++; });
+  S.bridgesUsed = used;
+}
+const D = (T, id) => S.dist[T].get(id) ?? Infinity;
+function lineBest(L, T, exclude) {
+  let b = Infinity;
+  for (const id of L.stops) if (id !== exclude) b = Math.min(b, D(T, id));
+  return b;
+}
+const bridgesFree = () => S.bridgeTotal - S.bridgesUsed;
+
+/** Point bus b at its next stop, turning round at the ends of a non-loop line. */
+function advance(L, b) {
+  const n = L.stops.length;
+  if (L.loop) { b.j = (b.i + b.dir + n) % n; return; }
+  let k = b.i + b.dir;
+  if (k < 0 || k >= n) { b.dir = -b.dir; k = b.i + b.dir; }
+  b.j = k;
+}
+/** Repair a bus's indices after its line changed shape. */
+function normalizeBus(L, b) {
+  const n = L.stops.length;
+  if (n < 2) return;
+  b.i = clamp(b.i, 0, n - 1);
+  const ok = L.loop
+    ? (b.dir === 1 && b.j === (b.i + 1) % n) || (b.dir === -1 && b.j === (b.i - 1 + n) % n)
+    : b.j >= 0 && b.j < n && b.j - b.i === b.dir;
+  if (!ok) { b.p = 0; advance(L, b); }
+}
+function addBus(L, idx) {
+  const b = { i: idx, j: 0, dir: 1, p: 0, pax: [], dwell: 0.4 };
+  if (!L.loop && idx >= L.stops.length - 1) b.dir = -1;
+  advance(L, b);
+  L.buses.push(b);
+}
+
+/** Bus b arrives at stop s: drop off, transfer, then board. Returns passengers moved. */
+function serveStop(L, b, s) {
+  let moved = 0;
+  const keep = [];
+  for (const p of b.pax) {
+    if (p.dest === s.type) { deliver(s); moved++; continue; }
+    const lb = lineBest(L, p.dest), d = D(p.dest, s.id);
+    if (!isFinite(lb) || (d === lb && d > 0)) { s.q.push(p); moved++; continue; }
+    keep.push(p);
+  }
+  b.pax = keep;
+  const rest = [];
+  for (const p of s.q) {
+    if (b.pax.length < S.cap && lineBest(L, p.dest, s.id) < D(p.dest, s.id)) { b.pax.push(p); moved++; }
+    else rest.push(p);
+  }
+  s.q = rest;
+  return moved;
+}
+
+let lastDeliverBeep = 0;
+function deliver(s) {
+  S.score++;
+  fx.push({ x: s.x, y: s.y - 22, t: 0 });
+  const now = performance.now();
+  if (now - lastDeliverBeep > 70) { lastDeliverBeep = now; beep([660, 740, 880, 990][Math.floor(Math.random() * 4)], 0.07, 'sine', 0.05); }
+}
+
+function updateBus(L, b, dt) {
+  if (b.dwell > 0) { b.dwell -= dt; return; }
+  const A = stop(L.stops[b.i]), B = stop(L.stops[b.j]);
+  b.p += CFG.busSpeed * dt / Math.max(1, dist(A, B));
+  if (b.p >= 1) {
+    b.p = 0; b.i = b.j;
+    b.dwell = CFG.dwellBase + serveStop(L, b, B) * CFG.dwellPer;
+    advance(L, b);
+  }
+}
+
+/** One simulation step of dt seconds (already multiplied by game speed). */
+function sim(dt) {
+  S.t += dt; S.weekT += dt;
+  if (S.weekT >= CFG.weekLen) {
+    S.weekT = 0; S.week++;
+    if (S.week === 2) S.forceTypes.push(3);
+    if (S.week === 3) S.forceTypes.push(4);
+    if (S.week === 5) S.forceTypes.push(3, 4);
+    openReward();
+  }
+  S.stopT -= dt;
+  if (S.stopT <= 0) {
+    S.stopT = Math.max(7, 15 - S.week * 1.2);
+    if (S.stops.length < CFG.maxStops) spawnStop();
+  }
+  S.spawnAcc += dt * (0.12 + 0.045 * S.stops.length * (1 + 0.14 * (S.week - 1)));
+  while (S.spawnAcc >= 1) { S.spawnAcc -= 1; spawnPassenger(); }
+  for (const L of S.lines) for (const b of L.buses) updateBus(L, b, dt);
+  for (const s of S.stops) {
+    if (s.q.length > CFG.stopCap) {
+      if (s.over === 0) beep(220, 0.25, 'sawtooth', 0.035);
+      s.over += dt / CFG.overflowTime;
+      if (s.over >= 1) { gameOver(s); return; }
+    } else s.over = Math.max(0, s.over - dt / CFG.recoverTime);
+  }
+}
+
+// ---------- 4. Line editing ----------
+function freeColor() {
+  return LINE_COLORS.slice(0, S.linesUnlocked).find(c => !S.lines.some(L => L.color === c));
+}
+function changed() { computeRouting(); S.paletteDirty = true; }
+
+function toWorld(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left - offX) / scale, y: (e.clientY - r.top - offY) / scale };
+}
+function stopAt(p, rad = 24) {
+  let bestS = null, bd = rad;
+  for (const s of S.stops) { const d = dist(s, p); if (d < bd) { bd = d; bestS = s; } }
+  return bestS;
+}
+/** The "T" handle drawn past each end of a non-loop line; dragging it extends the line. */
+function capPos(L, end) {
+  const n = L.stops.length;
+  const P = stop(end === 'end' ? L.stops[n - 1] : L.stops[0]);
+  const Q = stop(end === 'end' ? L.stops[n - 2] : L.stops[1]);
+  const l = dist(P, Q) || 1, dx = (P.x - Q.x) / l, dy = (P.y - Q.y) / l;
+  return { x: P.x + dx * 32, y: P.y + dy * 32, dx, dy, P };
+}
+function capAt(p) {
+  let found = null, bd = 20;
+  for (const L of S.lines) {
+    if (L.loop) continue;
+    for (const end of ['start', 'end']) {
+      const c = capPos(L, end), d = dist(c, p);
+      if (d < bd) { bd = d; found = { L, end, d }; }
+    }
+  }
+  return found;
+}
+
+cv.addEventListener('pointerdown', e => {
+  if (!S || S.over || S.modal) return;
+  initAudio();
+  const p = toWorld(e), cap = capAt(p), st = stopAt(p);
+  if (cap && (!st || cap.d < dist(st, p))) {
+    drag = { L: cap.L, end: cap.end, p, added: 0, isNew: false, blocked: null };
+  } else if (st) {
+    const color = freeColor();
+    if (!color) { toast('All your lines are in use. Delete one, or unlock more on Sunday.'); return; }
+    if (S.busesFree <= 0) { toast('No spare bus for a new line.'); return; }
+    const L = { id: S.nextLineId++, color, stops: [st.id], loop: false, buses: [] };
+    drag = { L, end: 'end', p, added: 0, isNew: true, blocked: null };
+  }
+  if (drag) cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  drag.p = toWorld(e);
+  const st = stopAt(drag.p, 20);
+  if (!st) { drag.blocked = null; return; }
+  tryAdd(st);
+});
+cv.addEventListener('pointerup', finishDrag);
+cv.addEventListener('pointercancel', finishDrag);
+
+/** While dragging, the pointer reached stop st: extend, undo, or close a loop. */
+function tryAdd(st) {
+  const L = drag.L, ids = L.stops, n = ids.length, atEnd = drag.end === 'end';
+  const endId = atEnd ? ids[n - 1] : ids[0];
+  if (st.id === endId) return;
+  const prevId = n >= 2 ? (atEnd ? ids[n - 2] : ids[1]) : null;
+  if (st.id === prevId && drag.added > 0) {            // dragged back: undo last stop
+    if (atEnd) ids.pop(); else { ids.shift(); L.buses.forEach(b => { b.i--; b.j--; }); }
+    drag.added--;
+    if (ids.length < 2) { removeLine(L); }
+    else L.buses.forEach(b => normalizeBus(L, b));
+    changed(); beep(400, 0.05, 'sine', 0.04);
+    return;
+  }
+  if (drag.blocked === st.id) return;
+  const otherEnd = atEnd ? ids[0] : ids[n - 1];
+  const needBridge = crossesRiver(stop(endId), st);
+  if (needBridge && bridgesFree() <= 0) {
+    drag.blocked = st.id;
+    toast('You need a 🌉 bridge to cross the river.'); beep(180, 0.15, 'square', 0.03);
+    return;
+  }
+  if (st.id === otherEnd && n >= 3) {                   // close the loop
+    L.loop = true; L.buses.forEach(b => normalizeBus(L, b));
+    changed(); beep(880, 0.12, 'triangle', 0.05); drag = null;
+    return;
+  }
+  if (ids.includes(st.id)) return;
+  if (atEnd) ids.push(st.id); else { ids.unshift(st.id); L.buses.forEach(b => { b.i++; b.j++; }); }
+  drag.added++;
+  if (drag.isNew && !S.lines.includes(L) && ids.length >= 2) {
+    S.lines.push(L); S.busesFree--; addBus(L, 0);
+  }
+  changed(); beep(600 + ids.length * 30, 0.06, 'sine', 0.04);
+}
+
+function finishDrag() {
+  if (drag && drag.isNew && drag.L.stops.length < 2) removeLine(drag.L);
+  drag = null;
+}
+
+/** Delete a line: its riders get off at the bus's last stop, its buses return to the depot. */
+function removeLine(L) {
+  if (!S.lines.includes(L)) return;
+  for (const b of L.buses) stop(L.stops[clamp(b.i, 0, L.stops.length - 1)]).q.push(...b.pax);
+  S.busesFree += L.buses.length;
+  L.buses = [];
+  S.lines = S.lines.filter(x => x !== L);
+  changed();
+}
+
+$('palette').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn || !S || S.over) return;
+  const L = S.lines.find(x => x.id === +btn.dataset.id);
+  if (!L) return;
+  if (btn.dataset.act === 'del') { removeLine(L); beep(300, 0.1, 'triangle', 0.04); }
+  if (btn.dataset.act === 'add') {
+    if (S.busesFree <= 0) { toast('No spare buses. Pick "Extra bus" on Sunday.'); return; }
+    S.busesFree--; addBus(L, Math.floor(L.stops.length / 2)); S.paletteDirty = true; beep(700, 0.08, 'triangle', 0.05);
+  }
+});
+
+// ---------- 5. Rendering + HUD ----------
+const easeOutBack = t => 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2);
+
+function segKey(a, b) { return a < b ? a + '-' + b : b + '-' + a; }
+/** Lines sharing a street segment are drawn side by side instead of on top of each other. */
+function buildSegMap() {
+  const m = new Map();
+  for (const L of S.lines) forEachSeg(L, (a, b) => {
+    const k = segKey(a, b);
+    if (!m.has(k)) m.set(k, []);
+    if (!m.get(k).includes(L.id)) m.get(k).push(L.id);
+  });
+  return m;
+}
+function segOff(m, L, a, b) {
+  const arr = m.get(segKey(a, b));
+  if (!arr || arr.length < 2) return [0, 0];
+  const o = (arr.indexOf(L.id) - (arr.length - 1) / 2) * 10;
+  const A = stop(Math.min(a, b)), B = stop(Math.max(a, b));
+  const l = dist(A, B) || 1;
+  return [-(B.y - A.y) / l * o, (B.x - A.x) / l * o];
+}
+
+function roundRect(c, x, y, w, h, r) {
+  c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+
+function drawLines(m) {
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const pass of [0, 1]) {
+    for (const L of S.lines) {
+      ctx.strokeStyle = pass ? L.color : '#fff';
+      ctx.lineWidth = pass ? 8 : 13;
+      forEachSeg(L, (a, b) => {
+        const [ox, oy] = segOff(m, L, a, b), A = stop(a), B = stop(b);
+        ctx.beginPath(); ctx.moveTo(A.x + ox, A.y + oy); ctx.lineTo(B.x + ox, B.y + oy); ctx.stroke();
+      });
+      if (L.loop) continue;
+      for (const end of ['start', 'end']) {          // end-of-line "T" handles
+        const c = capPos(L, end);
+        ctx.beginPath(); ctx.moveTo(c.P.x, c.P.y); ctx.lineTo(c.x, c.y);
+        ctx.moveTo(c.x - c.dy * 10, c.y + c.dx * 10); ctx.lineTo(c.x + c.dy * 10, c.y - c.dx * 10);
+        ctx.stroke();
+      }
+    }
+  }
+}
+
+function drawDrag() {
+  if (!drag) return;
+  const L = drag.L, from = stop(drag.end === 'end' ? L.stops[L.stops.length - 1] : L.stops[0]);
+  ctx.save();
+  ctx.setLineDash([10, 9]); ctx.lineCap = 'round';
+  ctx.strokeStyle = L.color; ctx.globalAlpha = 0.75; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(drag.p.x, drag.p.y); ctx.stroke();
+  ctx.restore();
+}
+
+function drawStops() {
+  const pulse = (Math.sin(performance.now() / 120) + 1) / 2;
+  for (const s of S.stops) {
+    const age = clamp((S.t - s.born) / 0.45, 0, 1);
+    const r = 17 * Math.max(0.01, easeOutBack(age));
+    if (s.over > 0) {
+      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(229,57,53,.18)';
+      ctx.beginPath(); ctx.arc(s.x, s.y, r + 9, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = s.q.length > CFG.stopCap ? `rgba(229,57,53,${0.65 + 0.35 * pulse})` : '#e57373';
+      ctx.beginPath(); ctx.arc(s.x, s.y, r + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * s.over); ctx.stroke();
+    }
+    if (S.overStop === s) {
+      ctx.fillStyle = `rgba(229,57,53,${0.15 + 0.2 * pulse})`;
+      ctx.beginPath(); ctx.arc(s.x, s.y, 40 + 10 * pulse, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.x, s.y, r + 3, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = TYPES[s.type].color; ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.font = `${Math.round(r * 1.05)}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(TYPES[s.type].icon, s.x, s.y + 1);
+    s.q.forEach((p, k) => {                               // waiting passengers
+      const x = s.x + 29 + (k % 6) * 9, y = s.y - 9 + Math.floor(k / 6) * 9;
+      ctx.fillStyle = TYPES[p.dest].color;
+      ctx.beginPath(); ctx.arc(x, y, 3.8, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = '#fff'; ctx.stroke();
+    });
+  }
+  if (drag) {
+    const h = stopAt(drag.p, 20);
+    if (h) { ctx.lineWidth = 3; ctx.strokeStyle = drag.L.color; ctx.beginPath(); ctx.arc(h.x, h.y, 23, 0, Math.PI * 2); ctx.stroke(); }
+  }
+}
+
+function drawBuses(m) {
+  const len = 30 + (S.cap - 6) * 2.2, cols = Math.ceil(S.cap / 2);
+  for (const L of S.lines) for (const b of L.buses) {
+    const a = L.stops[b.i], c = L.stops[b.j], A = stop(a), B = stop(c);
+    if (!A || !B) continue;
+    const [ox, oy] = segOff(m, L, a, c);
+    const x = A.x + (B.x - A.x) * b.p + ox, y = A.y + (B.y - A.y) * b.p + oy;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(B.y - A.y, B.x - A.x));
+    ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
+    roundRect(ctx, -len / 2, -9, len, 18, 6); ctx.fillStyle = L.color; ctx.fill();
+    ctx.shadowColor = 'transparent'; ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+    b.pax.forEach((p, k) => {
+      const px = -len / 2 + 6 + (k % cols) * ((len - 12) / Math.max(1, cols - 1)), py = k < cols ? -3.5 : 3.5;
+      ctx.fillStyle = TYPES[p.dest].color; ctx.beginPath(); ctx.arc(px, py, 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 1; ctx.strokeStyle = '#fff'; ctx.stroke();
+    });
+    ctx.restore();
+  }
+}
+
+function drawFx(dt) {
+  ctx.font = '700 15px -apple-system, sans-serif'; ctx.textAlign = 'center';
+  fx = fx.filter(f => (f.t += dt) < 0.9);
+  for (const f of fx) {
+    ctx.globalAlpha = 1 - f.t / 0.9; ctx.fillStyle = '#188038';
+    ctx.fillText('+1', f.x, f.y - f.t * 30);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function draw(dt) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(bg, 0, 0);
+  if (!S) return;
+  ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * offX, dpr * offY);
+  const m = buildSegMap();
+  drawLines(m); drawDrag(); drawStops(); drawBuses(m); drawFx(dt);
+}
+
+function setText(id, v) { const el = $(id); if (el.textContent !== String(v)) el.textContent = v; }
+function updateHud() {
+  if (!S) return;
+  setText('score', S.score);
+  setText('best', Math.max(best, S.score));
+  setText('clock', `Week ${S.week} · ${DAYS[Math.min(6, Math.floor(S.weekT / CFG.weekLen * 7))]}`);
+  $('weekBar').style.width = (S.weekT / CFG.weekLen * 100) + '%';
+  setText('bPause', S.paused ? '▶️' : '⏸');
+  if (S.paletteDirty) { S.paletteDirty = false; renderPalette(); }
+}
+function renderPalette() {
+  $('palette').innerHTML = LINE_COLORS.slice(0, S.linesUnlocked).map(c => {
+    const L = S.lines.find(x => x.color === c);
+    if (!L) return `<div class="chip" title="Free line: drag from a stop"><span class="dot free" style="border-color:${c}"></span></div>`;
+    return `<div class="chip"><span class="dot" style="background:${c}"></span>🚌${L.buses.length}
+      <button data-act="add" data-id="${L.id}" title="Add a spare bus to this line">＋</button>
+      <button data-act="del" data-id="${L.id}" title="Delete line">🗑</button></div>`;
+  }).join('');
+  $('inv').innerHTML = `<span title="Spare buses">🚌 ${S.busesFree}</span><span title="Bridges left">🌉 ${bridgesFree()}</span><span title="Seats per bus">💺 ${S.cap}</span>`;
+  const present = [...new Set(S.stops.map(s => s.type))].sort();
+  $('legend').innerHTML = present.map(t =>
+    `<span class="leg" title="${TYPES[t].name}"><span class="pdot" style="background:${TYPES[t].color}"></span>${TYPES[t].icon}</span>`).join('');
+}
+
+// ---------- 6. Audio, modals, loop ----------
+let ac = null, muted = false;
+function initAudio() {
+  if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { /* no audio */ }
+  if (ac && ac.state === 'suspended') ac.resume();
+}
+/** Tiny synthesized blip; no audio files needed. */
+function beep(freq, dur = 0.08, type = 'sine', vol = 0.06) {
+  if (muted || !ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+
+let toastTimer = 0;
+function toast(msg) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function showModal(html) { $('sheet').innerHTML = html; $('modal').classList.remove('hidden'); }
+function hideModal() { $('modal').classList.add('hidden'); }
+
+function openStart() {
+  S.modal = 'start';
+  showModal(`<h1>🚌 Rush Hour Routes</h1>
+    <p>The city keeps growing and everyone needs a ride.</p>
+    <ul>
+      <li><b>Drag</b> from a stop through other stops to draw a bus line.</li>
+      <li><b>Drag a line's end tab</b> to extend it. Drag back to undo. Finish on the first stop to make a loop.</li>
+      <li>Dots are passengers, coloured by where they want to go. They change buses where lines meet.</li>
+      <li>Crossing the river costs a 🌉 bridge.</li>
+      <li>If a stop stays overcrowded until its red ring fills, it's game over.</li>
+    </ul>
+    <button class="go" data-go="start">Start</button>
+    <div class="keys">Space pause · 1 / 2 speed · M mute · you can draw lines while paused</div>`);
+}
+
+const REWARDS = {
+  line:   { icon: '🛣️', title: 'New line',     desc: 'Another line colour, with its own bus', ok: () => S.linesUnlocked < LINE_COLORS.length, apply: () => { S.linesUnlocked++; S.busesFree++; } },
+  bus:    { icon: '🚌', title: 'Extra bus',    desc: 'Add it to any line with ＋', ok: () => true, apply: () => { S.busesFree++; } },
+  bridge: { icon: '🌉', title: 'Two bridges',  desc: 'Cross the river twice more', ok: () => true, apply: () => { S.bridgeTotal += 2; } },
+  big:    { icon: '🚍', title: 'Bigger buses', desc: 'Every bus gets 3 more seats', ok: () => S.capUps < 3, apply: () => { S.capUps++; S.cap += 3; } },
+};
+function openReward() {
+  S.modal = 'reward';
+  const pool = Object.keys(REWARDS).filter(k => REWARDS[k].ok()).sort(() => Math.random() - 0.5).slice(0, 2);
+  beep(523, 0.12, 'triangle', 0.05); setTimeout(() => beep(784, 0.18, 'triangle', 0.05), 120);
+  showModal(`<h2>Week ${S.week} begins</h2><p>Pick one upgrade for your network.</p>
+    <div class="choices">${pool.map(k => `<button class="choice" data-reward="${k}">
+      <div class="ic">${REWARDS[k].icon}</div><b>${REWARDS[k].title}</b><span>${REWARDS[k].desc}</span></button>`).join('')}</div>`);
+}
+
+function gameOver(s) {
+  S.over = true; S.overStop = s; drag = null;
+  const newBest = S.score > best;
+  if (newBest) { best = S.score; localStorage.setItem(BEST_KEY, best); }
+  beep(330, 0.2, 'triangle', 0.06); setTimeout(() => beep(220, 0.35, 'triangle', 0.06), 180);
+  setTimeout(() => showModal(`<h2>Rush hour won 😵</h2>
+    <p>A ${TYPES[s.type].name.toLowerCase()} stop got too crowded in week ${S.week}.</p>
+    <div class="stat">${S.score}</div><p>${newBest ? '🎉 New best!' : `passengers delivered · best ${best}`}</p>
+    <button class="go" data-go="again">Play again</button>`), 900);
+}
+
+$('modal').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  initAudio();
+  if (btn.dataset.go === 'start') { S.modal = null; hideModal(); }
+  if (btn.dataset.go === 'again') { hideModal(); newGame(); }
+  if (btn.dataset.reward) { REWARDS[btn.dataset.reward].apply(); S.modal = null; S.paletteDirty = true; computeRouting(); hideModal(); }
+});
+
+function setSpeed(v) { S.speed = v; $('b1').classList.toggle('on', v === 1); $('b2').classList.toggle('on', v === 2); }
+function togglePause() { if (S && !S.over && !S.modal) S.paused = !S.paused; }
+function toggleMute() { muted = !muted; $('bMute').textContent = muted ? '🔇' : '🔊'; }
+$('bPause').onclick = togglePause;
+$('b1').onclick = () => setSpeed(1);
+$('b2').onclick = () => setSpeed(2);
+$('bMute').onclick = toggleMute;
+addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); togglePause(); }
+  if (e.key === '1') setSpeed(1);
+  if (e.key === '2') setSpeed(2);
+  if (e.key === 'm' || e.key === 'M') toggleMute();
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && S && !S.over && !S.modal) S.paused = true; });
+addEventListener('resize', resize);
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (S && !S.paused && !S.modal && !S.over) {
+    let left = dt * S.speed;
+    while (left > 0 && !S.over && !S.modal) { const st = Math.min(left, 0.025); sim(st); left -= st; }
+  }
+  draw(dt); updateHud();
+  requestAnimationFrame(frame);
+}
+
+newGame(); openStart();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "game",
+      "runtimeExecutable": "conda",
+      "runtimeArgs": ["run", "-n", "publictransport", "python", "-m", "http.server", "8765", "--directory", "src"],
+      "port": 8765
+    }
+  ]
+}
