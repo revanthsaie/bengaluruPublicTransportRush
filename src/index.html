@@ -16,7 +16,7 @@
   #top, #bottom { position:fixed; left:0; right:0; display:flex; gap:10px; padding:12px;
     pointer-events:none; align-items:flex-start; flex-wrap:wrap; }
   #top { top:0; justify-content:space-between; }
-  #bottom { bottom:0; justify-content:center; align-items:flex-end; }
+  #bottom { bottom:0; padding-bottom:24px; justify-content:center; align-items:flex-end; }
   #score { font-size:26px; font-weight:700; line-height:1; }
   .sub { font-size:12px; color:var(--sub); margin-top:3px; }
   #clock { font-weight:600; font-size:15px; text-align:center; }
@@ -59,6 +59,12 @@
   .choice b { display:block; margin:6px 0 2px; }
   .choice span { font-size:13px; color:var(--sub); }
   .choice:hover { background:#e8f0fe; }
+  @media (max-width:640px) {
+    #top, #bottom { gap:6px; padding-left:8px; padding-right:8px; }
+    #bottom { padding-bottom:34px; }
+    #attr { left:0; right:0; bottom:0; font-size:9px; text-align:center; border-radius:0; }
+    .bar { width:130px; }
+  }
   .stat { font-size:44px; font-weight:800; margin:6px 0; }
 </style>
 </head>
@@ -120,7 +126,11 @@ const CFG = {
   dwellBase: 0.3, dwellPer: 0.12,
   minStopGap: 330,       // metres between any two stops
   revealStart: 1700, revealPerDay: 950, revealMax: 16000,
-  maxStops: 45,
+  maxStops: 60,
+  // Difficulty curve: seconds between new stops, commuter demand, and free buses per day.
+  stopEvery: 12, stopFaster: 0.5, stopEveryMin: 7,
+  demandBase: 0.12, demandPerStop: 0.036, demandGrowth: 0.08,
+  busesPerDay: 1,
 };
 // Time-of-day model. Phases: morning rush, midday, evening rush, night.
 const PHASES = [
@@ -163,6 +173,7 @@ function pickWeighted(items, weightOf) {
 }
 
 // ---------- 2. City data ----------
+let BOUNDS = null;        // extent of the map data, metres
 let TYPICAL_PEOPLE = 1;   // median residents near a neighbourhood stop, city-wide
 let DATA = null, NX, NY, ADJ, EDGES, AREAS;
 
@@ -173,7 +184,12 @@ function prepCity(d) {
   TYPICAL_PEOPLE = people[people.length >> 1];
   const flat = d.roads.nodes, n = flat.length / 2;
   NX = new Float64Array(n); NY = new Float64Array(n);
-  for (let i = 0; i < n; i++) { NX[i] = flat[2 * i]; NY[i] = flat[2 * i + 1]; }
+  BOUNDS = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  for (let i = 0; i < n; i++) {
+    NX[i] = flat[2 * i]; NY[i] = flat[2 * i + 1];
+    BOUNDS.x0 = Math.min(BOUNDS.x0, NX[i]); BOUNDS.x1 = Math.max(BOUNDS.x1, NX[i]);
+    BOUNDS.y0 = Math.min(BOUNDS.y0, NY[i]); BOUNDS.y1 = Math.max(BOUNDS.y1, NY[i]);
+  }
   ADJ = Array.from({ length: n }, () => []);
   EDGES = d.roads.edges.map(([a, b, len, cls, coords], i) => {
     // Small streets cost extra, so buses stick to main roads unless the shortcut is worth it.
@@ -288,13 +304,13 @@ const W2S = (x, y) => [(x - cam.cx) * cam.s + scx(), (y - cam.cy) * cam.s + scy(
 function fitCamera() {
   if (!S) return;
   camT.s = Math.min(VW, VH - 150) / (2 * S.reveal * 1.06);
-  camT.cx = S.hub.x; camT.cy = S.hub.y;
+  camT.cx = S.centre.x; camT.cy = S.centre.y;
 }
 function resize() {
   dpr = window.devicePixelRatio || 1; VW = innerWidth; VH = innerHeight;
   cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr);
   cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
-  fitCamera(); bgCam = null;
+  fitCamera(); Object.assign(cam, camT); bgCam = null;   // re-fit at once, no glide
 }
 
 function polyPath(g, ring) {
@@ -342,12 +358,12 @@ function renderBg() {
   paint(false);
   if (S) {
     g.save();
-    g.beginPath(); g.arc(S.hub.x, S.hub.y, reveal, 0, Math.PI * 2); g.clip();
+    g.beginPath(); g.arc(S.centreShown.x, S.centreShown.y, reveal, 0, Math.PI * 2); g.clip();
     g.fillStyle = '#f4f1ea'; g.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
     paint(true);
     g.restore();
     g.setLineDash([8 / s, 7 / s]); g.lineWidth = 2 / s; g.strokeStyle = 'rgba(120,110,95,.55)';
-    g.beginPath(); g.arc(S.hub.x, S.hub.y, reveal, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(S.centreShown.x, S.centreShown.y, reveal, 0, Math.PI * 2); g.stroke();
     g.setLineDash([]);
   }
   bgCam = { ...cam }; bgReveal = reveal; lastBg = performance.now();
@@ -369,7 +385,13 @@ function drawBg() {
 
 // ---------- 4. Game state ----------
 let S = null, drag = null, fx = [];
+let pointer = null;       // last pointer position over the map, for name labels
 let best = +(localStorage.getItem(BEST_KEY) || 0);
+/** Centre of the open area: the start point, nudged inwards so it never shows land beyond the map data. */
+function openCentre(hub, r) {
+  const fit = (v, lo, hi) => hi - lo < 2 * r ? (lo + hi) / 2 : clamp(v, lo + r, hi - r);
+  return { x: fit(hub.x, BOUNDS.x0, BOUNDS.x1), y: fit(hub.y, BOUNDS.y0, BOUNDS.y1) };
+}
 const revealFor = day => Math.min(CFG.revealMax, CFG.revealStart + CFG.revealPerDay * (day - 1));
 
 /** Start a game at a random neighbourhood hub (or a given one). */
@@ -384,11 +406,12 @@ function newGame(hubIdx) {
     nextId: 1, nextLineId: 1, stopT: 9, spawnAcc: 0,
     busesFree: 3, linesUnlocked: 3, cap: 6, capUps: 0,
     reveal: revealFor(1), revealShown: revealFor(1),
+    centre: openCentre(hub, revealFor(1)), centreShown: openCentre(hub, revealFor(1)),
     paused: false, speed: 1, over: false, modal: null, overStop: null, paletteDirty: true,
   };
   // Every real place within reach of this game, nearest first.
   S.pool = DATA.places.map(([name, type, x, y, people, node]) => ({ name, type, x, y, people, node, d: hyp(x, y, hub.x, hub.y), used: false }))
-    .filter(p => p.d < CFG.revealMax).sort((a, b) => a.d - b.d);
+    .sort((a, b) => a.d - b.d);
   drag = null; fx = []; pathCache.clear();
   for (const t of [HOME, 1, [3, 2, 4, 5]]) spawnStop(t, true);
   fitCamera(); Object.assign(cam, camT); bgCam = null;
@@ -404,7 +427,7 @@ const freeSpot = p => S.stops.every(s => hyp(s.x, s.y, p.x, p.y) >= CFG.minStopG
  */
 function spawnStop(forceType, quiet) {
   const present = new Set(S.stops.map(s => s.type));
-  let cands = S.pool.filter(p => !p.used && p.d <= S.reveal && freeSpot(p));
+  let cands = S.pool.filter(p => !p.used && hyp(p.x, p.y, S.centre.x, S.centre.y) <= S.reveal && freeSpot(p));
   if (forceType !== undefined) {
     const want = [].concat(forceType);
     const typed = cands.filter(p => want.includes(p.type));
@@ -538,16 +561,18 @@ function sim(dt) {
   S.t += dt; S.dayT += dt;
   if (S.dayT >= CFG.dayLen) {
     S.dayT = 0; S.day++;
-    S.reveal = revealFor(S.day); fitCamera();
+    S.busesFree += CFG.busesPerDay; S.paletteDirty = true;
+    S.reveal = revealFor(S.day); S.centre = openCentre(S.hub, S.reveal); fitCamera();
     openReward();
   }
   S.stopT -= dt;
   if (S.stopT <= 0) {
-    S.stopT = Math.max(5.5, 11 - S.day * 0.8);
+    S.stopT = Math.max(CFG.stopEveryMin, CFG.stopEvery - S.day * CFG.stopFaster);
     if (S.stops.length < CFG.maxStops) spawnStop();
   }
   const ph = Math.max(0, phaseNow());
-  S.spawnAcc += dt * PHASES[ph].rate * (0.12 + 0.045 * S.stops.length * (1 + 0.12 * (S.day - 1)));
+  S.spawnAcc += dt * PHASES[ph].rate * 
+    (CFG.demandBase + CFG.demandPerStop * S.stops.length * (1 + CFG.demandGrowth * (S.day - 1)));
   while (S.spawnAcc >= 1) { S.spawnAcc -= 1; spawnPassenger(); }
   for (const L of S.lines) for (const b of L.buses) updateBus(L, b, dt);
   for (const s of S.stops) {
@@ -605,11 +630,13 @@ cv.addEventListener('pointerdown', e => {
   if (drag) cv.setPointerCapture(e.pointerId);
 });
 cv.addEventListener('pointermove', e => {
+  pointer = screenPt(e);
   if (!drag) return;
-  drag.p = screenPt(e);
+  drag.p = pointer;
   const st = stopAtScreen(drag.p, 20);
   if (st) tryAdd(st);
 });
+cv.addEventListener('pointerleave', () => { pointer = null; });
 cv.addEventListener('pointerup', finishDrag);
 cv.addEventListener('pointercancel', finishDrag);
 
@@ -737,17 +764,32 @@ function drawStops() {
     ctx.font = `${Math.round(r * 1.05)}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(TYPES[s.type].icon, x, y + 1);
-    // real place name
-    const label = s.name.length > 26 ? s.name.slice(0, 25) + '…' : s.name;
-    ctx.font = '600 11px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.fillStyle = '#3a3a3c';
-    ctx.strokeText(label, x, y + r + 12); ctx.fillText(label, x, y + r + 12);
     s.q.forEach((p, k) => {
       const px = x + r + 12 + (k % 6) * 8.5, py = y - 7 + Math.floor(k / 6) * 8.5;
       ctx.fillStyle = TYPES[p.dest].color;
       ctx.beginPath(); ctx.arc(px, py, 3.6, 0, Math.PI * 2); ctx.fill();
       ctx.lineWidth = 1.2; ctx.strokeStyle = '#fff'; ctx.stroke();
     });
+  }
+  drawLabels();
+}
+
+/** Real place names. Names that would overlap another are hidden until you point at the stop. */
+function drawLabels() {
+  ctx.font = '600 11px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#3a3a3c';
+  const hover = pointer && stopAtScreen(pointer), taken = [];
+  for (const s of S.stops) { const [x, y] = W2S(s.x, s.y); taken.push({ s, x0: x - 14, x1: x + 14, y0: y - 14, y1: y + 14 }); }
+  const order = [hover, S.overStop, ...S.stops.filter(s => s !== hover && s !== S.overStop)].filter(Boolean);
+  for (const s of order) {
+    const must = s === hover || s === S.overStop;
+    const label = !must && s.name.length > 26 ? s.name.slice(0, 25) + '…' : s.name;
+    const [x, y0] = W2S(s.x, s.y), y = y0 + 25, w = ctx.measureText(label).width / 2 + 3;
+    const box = { s, x0: x - w, x1: x + w, y0: y - 7, y1: y + 7 };
+    if (!must && taken.some(t => t.s !== s && t.x0 < box.x1 && t.x1 > box.x0 && t.y0 < box.y1 && t.y1 > box.y0)) continue;
+    taken.push(box);
+    ctx.lineWidth = must ? 5 : 3; ctx.strokeStyle = 'rgba(255,255,255,.95)';
+    ctx.strokeText(label, x, y); ctx.fillText(label, x, y);
   }
 }
 
@@ -853,7 +895,8 @@ function openStart() {
       <li><b>Drag</b> from a stop through other stops to draw a bus line. Buses follow the real roads.</li>
       <li><b>Drag a line's end tab</b> to extend it. Drag back to undo. Finish on the first stop to make a loop.</li>
       <li>Dots are commuters, coloured by where they're headed. Mornings go to offices, schools and colleges; evenings go home.</li>
-      <li>Each new day the city opens up further. Don't let any stop overflow.</li>
+      <li>Each morning the city opens up further and you get a free bus: add it to a line with ＋.</li>
+      <li>If a stop stays overcrowded until its red ring fills, the game ends.</li>
     </ul>
     <button class="go" data-go="start">Start</button>
     <button class="alt" data-go="shuffle">🎲 Start somewhere else</button>
@@ -869,7 +912,7 @@ function openReward() {
   S.modal = 'reward';
   const pool = Object.keys(REWARDS).filter(k => REWARDS[k].ok()).sort(() => Math.random() - 0.5).slice(0, 2);
   beep(523, 0.12, 'triangle', 0.05); setTimeout(() => beep(784, 0.18, 'triangle', 0.05), 120);
-  showModal(`<h2>Day ${S.day} · 06:00</h2><p>The map just grew. Pick one upgrade.</p>
+  showModal(`<h2>Day ${S.day} · 06:00</h2><p>The map just grew and you got a free 🚌. Pick one more upgrade.</p>
     <div class="choices">${pool.map(k => `<button class="choice" data-reward="${k}">
       <div class="ic">${REWARDS[k].icon}</div><b>${REWARDS[k].title}</b><span>${REWARDS[k].desc}</span></button>`).join('')}</div>`);
 }
@@ -917,6 +960,7 @@ function frame(now) {
     const k = Math.min(1, dt * 2.2);
     cam.s += (camT.s - cam.s) * k; cam.cx += (camT.cx - cam.cx) * k; cam.cy += (camT.cy - cam.cy) * k;
     S.revealShown += (S.reveal - S.revealShown) * k;
+    S.centreShown.x += (S.centre.x - S.centreShown.x) * k; S.centreShown.y += (S.centre.y - S.centreShown.y) * k;
     if (!S.paused && !S.modal && !S.over) {
       let left = dt * S.speed;
       while (left > 0 && !S.over && !S.modal) { const st = Math.min(left, 0.025); sim(st); left -= st; }

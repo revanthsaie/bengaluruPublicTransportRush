@@ -16,3 +16,5 @@
 | 2026-12-18 | Merged v0.1 to main locally and tagged v0.1.0 (no PR) | User approved a local checkpoint | GitHub PR (no remote yet) |
 | 2026-12-19 | Prune small streets in the pipeline: keep only those on best routes between places ≤3 km apart | 8.2% of trips >2× vs 7.6% with every street, at 1.7 MB | `unclassified` only (1,203 segments, little help); all residential (~230k segments) |
 | 2026-12-19 | Home weights from census 2011 wards (suvajit/opendata, CC BY-SA 3.0), areal interpolation over 900 m | Real population; total matches the official figure | OSM residential land (correlation −0.22 with population); OpenCity CSV (site blocks scripts, no boundaries) |
+| 2026-12-19 | Easier curve: 1 free bus per day, slower stops, demand growth 12% → 8% | Decent play ended on day 5, so players saw ~5 km of a 16 km map | Slower map growth (similar length, less city to see) |
+| 2026-12-19 | Merged v0.2 to main locally and tagged v0.2.0 (no PR) | No GitHub remote yet, same as v0.1.0 | GitHub PR |

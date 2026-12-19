@@ -1,11 +1,12 @@
 # TODO
 
-**Milestone:** v0.2.0 — real Bengaluru · **Target:** M1–M2 2026-12-18 (done), M3–M4 done; playtest + tuning left (no date set)
+**Milestone:** v0.2.0 — real Bengaluru · **Status:** released 2026-12-19
 
-- [x] M1 Pipeline: OSM roads, places, lakes/parks, start hubs → `src/data/bengaluru.json`
-- [x] M2 Real map rendering, random start, map grows per day, real stop names
-- [x] M3 Lines follow roads (A*), buses drive real paths, time-of-day gravity commuters (pulled in early)
-- [ ] Your playtest on a few start areas
-- [x] Fix detours (2026-12-19): trips over 2× straight-line distance 19.4% → 8.2%; JSON 1.0 → 1.7 MB
-- [x] M4 Census 2011 ward population for home weights (2026-12-19)
-- [ ] Tune difficulty, tag v0.2.0
+- [x] M1 Pipeline: OSM roads, places, lakes/parks, start hubs
+- [x] M2 Real map, random start, map grows per day, real stop names
+- [x] M3 Lines follow roads, time-of-day commuters
+- [x] Fix detours
+- [x] M4 Census 2011 population for home weights
+- [x] Tune difficulty (with an auto-player, not yet by hand)
+
+**Next milestone:** not chosen yet. First, play 3 rounds by hand and note what feels boring, unfair or confusing.

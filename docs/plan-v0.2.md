@@ -1,6 +1,6 @@
 # Plan v0.2 — Real Bengaluru
 
-**Status:** awaiting approval · **Mode:** fun, Claude writes everything · **Started:** 2026-12-18 (late night)
+**Status:** approved 2026-12-18, released as v0.2.0 on 2026-12-19 · **Mode:** fun, Claude writes everything · **Started:** 2026-12-18 (late night)
 
 ## Goal
 Replace the made-up map with real Bengaluru: real roads, real named places (offices, hospitals, malls, schools, colleges, neighbourhoods), buses that drive along actual roads, and commuters that follow a time-of-day pattern. Each game starts in a random area and the playable map grows outward day by day.

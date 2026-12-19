@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.2.0 — unreleased
+## v0.2.0 — 2026-12-19
 ### Added
 - Real Bengaluru map from OpenStreetMap (roads, lakes, parks), drawn as vectors
 - Stops are real named places: neighbourhoods, offices/tech parks, malls, schools, colleges, hospitals
@@ -9,7 +9,12 @@
 - Random start neighbourhood; the playable area grows each day
 - Busy homes are the populated ones: commuters scaled by 2011 census residents within 900 m
 - Python pipeline `src/pipeline/build_city.py` with Overpass retry + mirrors
+### Changed
+- Gentler difficulty: one free bus every morning, slower new stops, lower demand growth; up to 60 stops
+- Overlapping place names are hidden until you point at the stop
 ### Fixed
+- Starts near the edge of the map data no longer open up into empty land
+- Phone layout: credits no longer cover the bottom bar
 - Long detours: useful small streets added, and stops join the road at the nearest point instead of the nearest junction
 ### Removed
 - River and bridge tokens

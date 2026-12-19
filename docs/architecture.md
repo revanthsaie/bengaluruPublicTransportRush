@@ -58,6 +58,19 @@ flowchart TD
   Astar --> Sim
 ```
 
+### Difficulty
+All settings are in `CFG` in `src/index.html`. Tuned with an auto-player on 100–150 simulated games each:
+
+| Player | Before | v0.2.0 (median) |
+|---|---|---|
+| Serves every stop, reacts every 3 s | 4.3 min, day 5 * | 7.9 min, day 8 |
+| Same, reacts every 10 s | not run | 7.8 min, day 8 |
+| Builds only two lines | not run | 2.8 min, day 3 |
+
+\* 40 games, with a slightly weaker auto-player that left some lines unused. That weaker one lasts 7.2 min in v0.2.0.
+
+The open area is a circle around the start point, moved inwards when needed so it never passes the edge of the map data.
+
 ### Commuters (gravity model)
 1. Origin stop ∝ phase weight for its type (for homes × residents nearby ÷ average of this game's homes, limited to 0.4–2.2).
 2. Destination type ∝ phase trip mix × Σ exp(−distance / 3 km) over stops of that type.

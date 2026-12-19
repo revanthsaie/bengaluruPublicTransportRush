@@ -41,3 +41,13 @@
 1. Play 2–3 rounds by hand and note what feels too easy, hard or confusing.
 2. Tune difficulty from those notes.
 3. Merge and tag v0.2.0.
+
+### v0.2.0 released (same day)
+**Done:** tuned difficulty, fixed empty land near the map edge, label clutter and the phone layout. Merged to `develop` and `main`, tagged `v0.2.0` (local only, nothing pushed).
+
+**Not done:** nobody has played a full round by hand; tuning is based on simulated games.
+
+**Next steps:**
+1. Play 3 rounds; note what feels boring, unfair or confusing.
+2. Pick one BACKLOG item for v0.3 from those notes.
+3. Optional: put it on GitHub (choose public or private; check the data licences first if public).

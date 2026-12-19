@@ -1,5 +1,7 @@
 # Lessons
 
+- **Look at the late game, not just the numbers.** Simulated games passed while day 8 showed half a circle of empty land and unreadable labels. Take a screenshot of the hardest state before a release.
+
 - **Check a stand-in measure against the real thing.** Residential land from OpenStreetMap stood in for population, but its correlation with census numbers was −0.22: the dense core is barely tagged as residential, so crowded areas looked empty.
 - **Changing one weight can move difficulty by accident.** Census weights first raised homes' share of trips from 26% to 34%. Compare old and new on the same seeds before committing.
 
