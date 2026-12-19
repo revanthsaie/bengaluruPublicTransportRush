@@ -69,3 +69,5 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 **Next steps:**
 1. Carry on with the playtest and collect notes.
 2. Merge and tag v0.3.1 once the fix feels right.
+
+**Auto-played for a high score:** best of 10 fresh games 3,850 (day 20, stopped by a time limit). Showed that the game gets easier after about day 10; see `BACKLOG.md`.
