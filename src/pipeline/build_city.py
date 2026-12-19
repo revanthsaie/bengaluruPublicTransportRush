@@ -2,8 +2,13 @@
 
 Pulls Bengaluru's roads, named places (offices, hospitals, malls,
 schools, colleges, neighbourhoods), lakes and parks with osmnx, projects
-everything to local metres, simplifies it, and writes one compact JSON
-file the browser game loads: ``src/data/bengaluru.json``.
+everything to local metres, simplifies it, and writes two compact JSON
+files the browser game loads:
+
+- ``src/data/bengaluru.json``: the map, only OpenStreetMap data (ODbL)
+- ``src/data/population.json``: residents near each place, from the census (CC BY-SA 3.0)
+
+They are separate because the two licences can't be mixed in one dataset.
 
 Run from the project root with the project env active::
 
@@ -24,11 +29,12 @@ import osmnx as ox
 import shapely
 from shapely.geometry import LineString, MultiPolygon, Polygon
 
-from population import Wards
+from population import LICENCE, SOURCE, Wards
 from road_network import LOCAL, Edge, build_game_network
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "src" / "data" / "bengaluru.json"
+OUT_PEOPLE = ROOT / "src" / "data" / "population.json"
 
 # west, south, east, north: roughly the old BBMP area.
 BBOX = (77.46, 12.83, 77.78, 13.14)
@@ -168,7 +174,7 @@ def build_places() -> tuple[list, list]:
         names_seen.add(key_name)
         kept.append(c)
 
-    places = [[c["name"], TYPES.index(c["kind"]), round(c["x"]), round(c["y"]), c["people"]] for c in kept]
+    places = [[c["name"], TYPES.index(c["kind"]), round(c["x"]), round(c["y"])] for c in kept]
     counts = {t: sum(1 for p in places if p[1] == i) for i, t in enumerate(TYPES)}
     print(f"places: {len(places)} {counts}")
     return places, kept
@@ -249,6 +255,10 @@ def main() -> None:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False))
     print(f"wrote {OUT} ({OUT.stat().st_size / 1e6:.1f} MB)")
+    # Same order as data["places"].
+    population = {"source": SOURCE, "licence": LICENCE, "people": [c["people"] for c in kept]}
+    OUT_PEOPLE.write_text(json.dumps(population, separators=(",", ":"), ensure_ascii=False))
+    print(f"wrote {OUT_PEOPLE}")
 
 
 if __name__ == "__main__":

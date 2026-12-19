@@ -23,6 +23,8 @@ from shapely.geometry import shape
 from shapely.strtree import STRtree
 
 URL = "https://raw.githubusercontent.com/suvajit/opendata/master/BBMP/data/JSON/BBMPwards.geojson"
+SOURCE = "Adapted from Census 2011 ward totals by suvajit, https://github.com/suvajit/opendata"
+LICENCE = "CC BY-SA 3.0, https://creativecommons.org/licenses/by-sa/3.0/"
 SHA256 = "d09f7a8b492224f3990d844497bf48561bebe55907f76e7eda388bd4b257c53c"
 # Official 2011 total for the 198 wards (BBMP delimitation note, 2019).
 CITY_POPULATION = 8_443_675

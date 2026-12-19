@@ -123,7 +123,7 @@
   <button id="bOut" title="Zoom out (−)">−</button>
   <button id="bFit" title="Show the whole map (0)">⤢</button>
 </div>
-<div id="attr">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · Census 2011 wards: <a href="https://github.com/suvajit/opendata" target="_blank" rel="noopener">suvajit</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>, adapted)<span class="liveOnly"> · Live buses: BMTC via <a href="https://api.reclaim.city/docs/" target="_blank" rel="noopener">reclaim.city</a> (unofficial) · Routes: <a href="https://github.com/Vonter/bmtc-gtfs" target="_blank" rel="noopener">bmtc-gtfs</a> (ODbL)</span></div>
+<div id="attr">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · Census 2011 wards: <a href="https://github.com/suvajit/opendata" target="_blank" rel="noopener">suvajit</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>, adapted)<span class="liveOnly"> · Live buses: BMTC via <a href="https://api.reclaim.city/docs/" target="_blank" rel="noopener">reclaim.city</a> (unofficial, not affiliated with BMTC) · Routes: <a href="https://github.com/Vonter/bmtc-gtfs" target="_blank" rel="noopener">bmtc-gtfs</a> (ODbL)</span></div>
 
 <div id="toast"></div>
 <div id="modal" class="hidden"><div class="sheet" id="sheet"></div></div>
@@ -1630,9 +1630,16 @@ function frame(now) {
 
 resize();
 requestAnimationFrame(frame);
-fetch('data/bengaluru.json')
-  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then(d => { prepCity(d); newGame(); openStart(); })
+/** Read one data file. */
+const readData = name => fetch(`data/${name}.json`).then(r => { if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.json(); });
+/** Put the residents near each place (census) next to the place itself (OpenStreetMap). Two files, as their licences differ. */
+function addPeople(city, population) {
+  if (population.people.length !== city.places.length) throw new Error('the population file belongs to another map');
+  city.places.forEach((p, i) => p.splice(4, 0, population.people[i]));
+  return city;
+}
+Promise.all([readData('bengaluru'), readData('population')])
+  .then(([city, population]) => { prepCity(addPeople(city, population)); newGame(); openStart(); })
   .catch(err => showModal(`<h2>Couldn't load the city</h2><p>${err}. Serve the folder over HTTP (see README) instead of opening the file directly.</p>`));
 </script>
 </body>

@@ -13,15 +13,17 @@ flowchart LR
     PP --> P
     P --> H[start hubs: neighbourhoods with every place type within 2.8 km]
   end
-  R & P & A & H --> J[src/data/bengaluru.json]
-  J --> G[src/index.html]
+  R & P & A & H --> J[src/data/bengaluru.json, ODbL]
+  PP --> Q[src/data/population.json, CC BY-SA 3.0]
+  J & Q --> G[src/index.html]
 ```
 
 ## JSON format (metres, origin = bbox centre, y points south)
 - `roads.nodes`: flat `[x0,y0,x1,y1,…]`
 - `roads.edges`: `[a, b, length_m, class, [x,y,…]]`, geometry starts at node `a`; class 0–4 = motorway…tertiary, 5 = small street
 - `roads.localCost`: routing cost multiplier for class 5 (1.4), so buses prefer main roads
-- `places`: `[name, type, x, y, people, roadNode]`, type index into `types` (home, office, shop, school, college, hospital); people = 2011 residents within 900 m (homes only, otherwise 0)
+- `places`: `[name, type, x, y, roadNode]`, type index into `types` (home, office, shop, school, college, hospital)
+- `population.json`, `people`: 2011 residents within 900 m of each place, in the same order as `places` (homes only, otherwise 0). Kept apart because its licence differs; the game joins the two when it loads
 - `hubs`: `[name, x, y, placesNearby]`
 - `areas.water` / `areas.parks`: flat rings
 
