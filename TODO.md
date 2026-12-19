@@ -9,6 +9,10 @@
 - [x] Buses glide along the roads between updates
 - [x] Merge and tag v0.4.0 (local)
 
+**v0.4.1 (2026-12-19):** ready to publish: licence, data credits, separate census file.
+
+**Before publishing on GitHub:** decide if the commit email may be public, and public or private first.
+
 **Next milestone:** not chosen yet.
 
 ## Earlier

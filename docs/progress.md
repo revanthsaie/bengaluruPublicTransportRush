@@ -93,8 +93,8 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 2. Play 2 rounds of the game (still open from v0.3.1), then pick one BACKLOG item for the next milestone.
 
 ### Ready to publish (v0.4.1, same day)
-**Done:** licence, data credits, separate census file and a "not affiliated" note, on `chore/open-source-ready`. Not merged, nothing published.
+**Done:** licence, data credits, separate census file and a "not affiliated" note, from `chore/open-source-ready`. Merged to `develop` and `main`, tagged `v0.4.1` (local only, nothing published).
 
 **Next steps:**
-1. Merge and tag v0.4.1.
-2. Decide which commit email may be public, then create the GitHub repo.
+1. Decide if the commit email may be public, and whether the GitHub repo starts private.
+2. Create the GitHub repo and push.

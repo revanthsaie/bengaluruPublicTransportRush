@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.4.1 — unreleased
+## v0.4.1 — 2026-12-19
 ### Added
 - A noncommercial, share-back licence for the code, and `DATA_LICENSES.md` with the source and licence of every data file
 - "Not affiliated with BMTC" in the README and the Live tab
