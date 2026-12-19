@@ -8,6 +8,8 @@
 - Time-of-day gravity model for commuters; day clock with morning/evening rush
 - Random start neighbourhood; the playable area grows each day
 - Python pipeline `src/pipeline/build_city.py` with Overpass retry + mirrors
+### Fixed
+- Long detours: useful small streets added, and stops join the road at the nearest point instead of the nearest junction
 ### Removed
 - River and bridge tokens
 

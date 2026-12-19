@@ -14,3 +14,4 @@
 | 2026-12-18 | Time-of-day gravity model for commuters | No open origin–destination data for Bengaluru found | Weighted random |
 | 2026-12-18 | Dropped river + bridges | No meaningful river in Bengaluru | Lakes as obstacles |
 | 2026-12-18 | Merged v0.1 to main locally and tagged v0.1.0 (no PR) | User approved a local checkpoint | GitHub PR (no remote yet) |
+| 2026-12-19 | Prune small streets in the pipeline: keep only those on best routes between places ≤3 km apart | 8.2% of trips >2× vs 7.6% with every street, at 1.7 MB | `unclassified` only (1,203 segments, little help); all residential (~230k segments) |

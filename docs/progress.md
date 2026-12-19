@@ -21,3 +21,13 @@
 1. Play 2–3 rounds in different start areas.
 2. Add `unclassified` roads to the pipeline and compare detours vs file size.
 3. Census population weights (M4), then tag v0.2.0.
+
+## 2026-12-19 — session 2 (detours)
+**Done:** bus routes are much more direct. Trips longer than 2× the straight line fell from 19.4% to 8.2% (every street in Bengaluru would give 7.6%, so the rest is the real city). Anjanapura example: home → school 2.4 km → 1.07 km. Three auto-played games in random areas ran to game over without errors.
+
+**Where we stopped:** branch `feature/real-bengaluru`, committed, not merged.
+
+**Next steps:**
+1. Play 2–3 rounds by hand and note what feels too easy, hard or confusing.
+2. M4: census 2011 ward population for home weights (needs a file download, ask first).
+3. Tune difficulty, then merge and tag v0.2.0.

@@ -6,6 +6,7 @@ Parked ideas. Not built until the current milestone is done.
 - Drag a line segment to reroute it
 - Trams / trains with different speed and capacity
 - Pan/zoom camera
+- Faster background redraw when zoomed far out (~86 ms per redraw at day 12, only while the map is growing)
 - Namma Metro lines as a fixed backbone (BMRCL open data)
 - Real BMTC stops as the only legal stop spots (Vonter bmtc-gtfs)
 - More cities (same pipeline, different bbox)

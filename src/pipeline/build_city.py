@@ -1,6 +1,6 @@
 """Build the game's city file from OpenStreetMap.
 
-Pulls Bengaluru's major roads, named places (offices, hospitals, malls,
+Pulls Bengaluru's roads, named places (offices, hospitals, malls,
 schools, colleges, neighbourhoods), lakes and parks with osmnx, projects
 everything to local metres, simplifies it, and writes one compact JSON
 file the browser game loads: ``src/data/bengaluru.json``.
@@ -19,11 +19,13 @@ import math
 import re
 from pathlib import Path
 
-import geopandas as gpd
 import numpy as np
 import osmnx as ox
+import shapely
 from shapely.geometry import LineString, MultiPolygon, Polygon
 from shapely.strtree import STRtree
+
+from road_network import LOCAL, Edge, build_game_network
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "src" / "data" / "bengaluru.json"
@@ -36,7 +38,9 @@ M_PER_DEG_LAT = 110_574.0
 M_PER_DEG_LON = 111_320.0 * math.cos(math.radians(LAT0))
 
 ROAD_CLASSES = ["motorway", "trunk", "primary", "secondary", "tertiary"]
-ROAD_FILTER = '["highway"~"^(' + "|".join(c + "(_link)?" for c in ROAD_CLASSES) + ')$"]'
+# Small streets: downloaded in full, then pruned hard by road_network.py.
+LOCAL_ROADS = ["unclassified", "residential", "living_street"]
+ROAD_FILTER = '["highway"~"^(' + "|".join(c + "(_link)?" for c in ROAD_CLASSES + LOCAL_ROADS) + ')$"]'
 
 # Game place types; order matches the game's TYPES array.
 TYPES = ["home", "office", "shop", "school", "college", "hospital"]
@@ -51,17 +55,14 @@ ox.settings.log_console = True
 ox.settings.requests_timeout = 300
 
 
-def project(lon: float, lat: float) -> tuple[int, int]:
-    """Project lon/lat to integer metres, origin at the bbox centre, y pointing south."""
-    return round((lon - LON0) * M_PER_DEG_LON), round((LAT0 - lat) * M_PER_DEG_LAT)
+def to_metres(lonlat: np.ndarray) -> np.ndarray:
+    """Project an (n, 2) lon/lat array to metres, origin at the bbox centre, y pointing south."""
+    return np.column_stack([(lonlat[:, 0] - LON0) * M_PER_DEG_LON, (LAT0 - lonlat[:, 1]) * M_PER_DEG_LAT])
 
 
 def project_geom(geom):
     """Project a shapely geometry to the game's metre grid (float, for simplify/area)."""
-    from shapely.ops import transform
-
-    return transform(lambda x, y, z=None: ((np.asarray(x) - LON0) * M_PER_DEG_LON,
-                                           (LAT0 - np.asarray(y)) * M_PER_DEG_LAT), geom)
+    return shapely.transform(geom, to_metres)
 
 
 def flat_coords(line: LineString) -> list[int]:
@@ -72,47 +73,29 @@ def flat_coords(line: LineString) -> list[int]:
     return out
 
 
-def build_roads() -> dict:
-    """Major-road graph: nodes as metre coordinates, edges with simplified geometry."""
+def road_class(highway) -> int:
+    """Class index for an OSM highway value (merged segments may carry a list)."""
+    tags = highway if isinstance(highway, list) else [highway]
+    return min(next((i for i, c in enumerate(ROAD_CLASSES) if t.startswith(c)), LOCAL) for t in tags)
+
+
+def load_streets() -> tuple[list, list[Edge]]:
+    """Download the full drivable network: node coordinates and edges, in metres."""
     graph = ox.graph_from_bbox(BBOX, custom_filter=ROAD_FILTER, simplify=True, retain_all=False)
-    graph = ox.convert.to_undirected(graph)
-    nodes_gdf, edges_gdf = ox.graph_to_gdfs(graph)
+    nodes_gdf, edges_gdf = ox.graph_to_gdfs(ox.convert.to_undirected(graph))
+    xy = [tuple(p) for p in to_metres(nodes_gdf[["x", "y"]].to_numpy())]
+    index = {osmid: i for i, osmid in enumerate(nodes_gdf.index)}
+    geoms = shapely.transform(edges_gdf.geometry.to_numpy(), to_metres)
 
-    node_index: dict[int, int] = {}
-    nodes: list[int] = []
-    for osmid, row in nodes_gdf.iterrows():
-        node_index[osmid] = len(node_index)
-        nodes += list(project(row["x"], row["y"]))
-
-    names: list[str] = []
-    name_index: dict[str, int] = {}
     edges = []
-    seen = set()
-    for (u, v, _k), row in edges_gdf.iterrows():
-        a, b = node_index[u], node_index[v]
-        key = (min(a, b), max(a, b), round(row["length"]))
-        if key in seen:
-            continue
-        seen.add(key)
-        hw = row["highway"][0] if isinstance(row["highway"], list) else row["highway"]
-        cls = next((i for i, c in enumerate(ROAD_CLASSES) if hw.startswith(c)), len(ROAD_CLASSES) - 1)
-        geom = project_geom(row["geometry"]).simplify(8)
-        coords = flat_coords(geom)
-        # make the polyline start at node a
-        if (coords[0], coords[1]) != (nodes[2 * a], nodes[2 * a + 1]):
-            pts = list(zip(coords[0::2], coords[1::2]))[::-1]
-            coords = [c for p in pts for c in p]
-        name = row.get("name")
-        if isinstance(name, list):
-            name = name[0]
-        n = -1
-        if isinstance(name, str) and cls <= 3:
-            n = name_index.setdefault(name, len(names))
-            if n == len(names):
-                names.append(name)
-        edges.append([a, b, round(row["length"]), cls, n, coords])
-    print(f"roads: {len(node_index)} nodes, {len(edges)} edges")
-    return {"nodes": nodes, "edges": edges, "names": names}
+    for (u, v, _k), hw, g in zip(edges_gdf.index, edges_gdf["highway"], geoms):
+        a, b = index[u], index[v]
+        # to_undirected may leave geometry running v -> u; make it start at a
+        if math.dist(g.coords[0], xy[a]) > math.dist(g.coords[-1], xy[a]):
+            g = g.reverse()
+        edges.append(Edge(a, b, road_class(hw), g))
+    print(f"full network: {len(xy)} nodes, {len(edges)} edges")
+    return xy, edges
 
 
 def classify(row) -> str | None:
@@ -253,8 +236,10 @@ def with_retry(step, *args):
 
 def main() -> None:
     """Pull everything and write the JSON the game reads."""
-    roads = with_retry(build_roads)
     places, kept = with_retry(build_places)
+    xy, edges = with_retry(load_streets)
+    roads, place_nodes = build_game_network(xy, edges, np.array([[c["x"], c["y"]] for c in kept]))
+    places = [p + [node] for p, node in zip(places, place_nodes)]
     hubs = build_hubs(kept)
     areas = with_retry(build_areas)
     data = {

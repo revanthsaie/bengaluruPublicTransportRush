@@ -3,8 +3,11 @@
 ```mermaid
 flowchart LR
   subgraph Pipeline["src/pipeline/build_city.py (conda env publictransport)"]
-    OP[(Overpass API)] --> R[major roads graph]
+    OP[(Overpass API)] --> F[full street network, 279k segments]
     OP --> P[named places by type]
+    F --> N[road_network.py: attach places, keep main roads + useful small streets]
+    P --> N
+    N --> R[game road graph, 25k segments]
     OP --> A[lakes + parks]
     P --> H[start hubs: neighbourhoods with every place type within 2.8 km]
   end
@@ -14,10 +17,26 @@ flowchart LR
 
 ## JSON format (metres, origin = bbox centre, y points south)
 - `roads.nodes`: flat `[x0,y0,x1,y1,…]`
-- `roads.edges`: `[a, b, length_m, class, nameIdx, [x,y,…]]`, geometry starts at node `a`; class 0–4 = motorway…tertiary
-- `places`: `[name, type, x, y, weight]`, type index into `types` (home, office, shop, school, college, hospital); weight = residential km² within 900 m (homes only)
+- `roads.edges`: `[a, b, length_m, class, [x,y,…]]`, geometry starts at node `a`; class 0–4 = motorway…tertiary, 5 = small street
+- `roads.localCost`: routing cost multiplier for class 5 (1.4), so buses prefer main roads
+- `places`: `[name, type, x, y, weight, roadNode]`, type index into `types` (home, office, shop, school, college, hospital); weight = residential km² within 900 m (homes only)
 - `hubs`: `[name, x, y, placesNearby]`
 - `areas.water` / `areas.parks`: flat rings
+
+## Road pruning (`src/pipeline/road_network.py`)
+Shipping all ~230k small-street segments is too heavy, and main roads alone force detours. So:
+1. Attach each place to the nearest point on a non-motorway road, splitting the road there.
+2. On the full network, find best routes between all places within 3 km of each other (Dijkstra).
+3. Keep every main road, plus the 7,086 small-street segments on those routes.
+4. Merge segment chains that no longer meet a junction.
+
+| Network | >2× detours, 0.5–3 km trips | Median | Trips 3–6 km, >2× |
+|---|---|---|---|
+| Main roads only (before) | 19.4% | 1.56× | 3.2% |
+| **Pruned (now)** | **8.2%** | **1.42×** | **0.6%** |
+| Every street (best possible) | 7.6% | 1.38× | 0.6% |
+
+Detour = road distance ÷ straight-line distance, about 1,800 random place pairs per column.
 
 ## Game
 ```mermaid

@@ -1,4 +1,7 @@
 # Lessons
 
+- **Measure before choosing the fix.** The planned detour fix (add `unclassified` roads) would have added only 1,203 segments; the missing streets were `residential` (227k). Counting road types first avoided a fix that does almost nothing.
+- **`conda run` drops piped stdin by default**, so `conda run python - <<EOF` silently runs nothing. Put the script in a file, or call the env's python directly.
+
 - **Hidden browser tab ≠ frozen game bug.** The game auto-pauses when the tab is hidden (and browsers throttle animation frames there). When testing in a background pane, step the simulation directly instead of trusting real-time numbers.
 - **Public Overpass is often at capacity (502).** First run of the pipeline died on it. Fix: retry with exponential backoff and rotate mirrors (`with_retry` in `build_city.py`); osmnx caches responses in `.osm_cache/`, so reruns are fast once a query succeeds.
