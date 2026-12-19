@@ -23,3 +23,5 @@
 | 2026-12-19 | Scrolling always zooms; dragging the empty map pans | One rule for mouse and trackpad | Two-finger scroll pans (a mouse wheel and a trackpad can't be told apart reliably) |
 | 2026-12-19 | Dragging a stop moves it if released within 200 m, and draws a line if it reaches another stop | It's what the player tried first; no hidden hold | Hold only (not discoverable); a separate move button |
 | 2026-12-19 | New stops step outwards from the network's edge | Spreads over the city but stays connected | Any open place at random (lone stops 10 km away); slower map growth (shows less of the city) |
+| 2026-12-19 | Live buses from reclaim.city's open GTFS-Realtime feed | No key, readable from a browser, standard format | BMTC's app servers directly (undocumented, no stated permission); waiting for BMTC's own feed (no date) |
+| 2026-12-19 | Draw each bus at its newest real position, with its age shown | Honest and as fresh as possible | Guessing where it is now; a slow glide (adds up to a minute of delay) |

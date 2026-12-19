@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.4.0 — unreleased
+### Added
+- **Live tab:** Bengaluru's real BMTC buses on the game's map, from an open feed, about 2 minutes behind
+- Click a bus for its route, speed, type and the age of its position; type a route number to see only that route
+- Stats for nerds: buses on a trip, typical speed, standing still, nose-to-tail buses, busiest routes, age of the data, feed health
+- `src/pipeline/bmtc_routes.py` looks up real route numbers without downloading the whole 60 MB file
+
 ## v0.3.1 — 2026-12-19
 ### Changed
 - The network now spreads across the open map: many new stops appear 1.2-2.8 km beyond its edge

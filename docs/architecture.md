@@ -78,6 +78,24 @@ flowchart TD
 - **Moved stops** snap to the nearest road inside a 200 m circle around their real place. Main roads win close calls; motorways are skipped. `nodeAt` splits the road there so routes start exactly at the stop. A moved stop must stay 150 m from other stops.
 - **Buses** keep their position on the road when a line changes, as far as the new route allows. If the road under a bus is no longer on the route, it jumps to the nearest point that is.
 
+### Live tab (`src/live.js`)
+```mermaid
+sequenceDiagram
+  participant T as Live tab
+  participant F as reclaim.city feed
+  T->>F: vehicle_positions.json + vehicles_info.json (every 30 s, only while visible)
+  F-->>T: ~5,000 buses: place, direction, time of the position, route id
+  T->>T: keep the newest position per bus, slide there in 2.5 s
+  T->>T: recalculate the stats
+  Note over T,F: after a failure, wait 60, 120, then 240 s
+```
+- **Link to the game:** `area()` in `index.html` tells the camera what it may look at: the game's open circle, or the whole city. `liveOn` stops the simulation. The game never needs `live.js`.
+- **Speed** = straight line between two real positions of a bus, 20-300 s apart. Above 90 km/h is treated as a GPS jump and ignored.
+- **Standing still** = on a trip but moved less than 30 m. **Nose to tail** = same route and direction, positions taken within 60 s, at most 200 m apart, at least one of the two moving.
+- **Drawing:** only when something changed, otherwise once a second.
+- **Data use:** about 45 MB an hour (7.5 MB in a 10-minute test).
+- Text from the feed is escaped before it goes into the page.
+
 ### Where new stops appear
 - Every open place can be picked. Half of the new stops **fill in** near the start; the other half take a **step outwards**: 1.2-2.8 km from the nearest existing stop, so the network stays connected.
 - After 60 stops, one comes every 20 s and 90% of them step outwards, up to 100 stops.

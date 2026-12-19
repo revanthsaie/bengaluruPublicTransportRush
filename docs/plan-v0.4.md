@@ -1,6 +1,6 @@
 # Plan v0.4: Live tab (real BMTC buses)
 
-**Status:** waiting for approval · **Proposed target:** 2026-12-20
+**Status:** approved 2026-12-19, built · **Proposed target:** 2026-12-20
 
 **Goal:** a second tab that shows where Bengaluru's real buses are, as fresh as the public data allows, plus a "stats for nerds" panel.
 
