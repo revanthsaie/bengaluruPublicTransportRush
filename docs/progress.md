@@ -105,10 +105,10 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 ## 2026-12-19 — bus pulse
 **Done:** `src/pulse.html` shows the city's bus speeds by hour, how far 45 minutes takes you, and jams across the week. The reach numbers match a second calculation written separately.
 
-**Where we stopped:** branch `feature/bus-pulse`, committed, not merged.
+**Where we stopped:** merged into `develop`. Not in `main` and not tagged.
 
 **Good to know:** speeds are one 7-day window that ended 19 Dec 2026. Run `bus_pulse.py` again for a newer week; it replaces the old file.
 
 **Next steps:**
-1. Look at it, then merge into `develop`.
-2. Publish on GitHub (steps in TODO.md).
+1. Publish on GitHub (steps in TODO.md).
+2. Release bus pulse to `main` with a version tag, alone or with the next milestone.
