@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.4.0 — unreleased
+## v0.4.0 — 2026-12-19
 ### Added
 - **Live tab:** Bengaluru's real BMTC buses on the game's map, from an open feed, gliding along the roads 2 to 3 minutes behind
 - Click a bus for its route, speed, type and the age of its position; type a route number to see only that route

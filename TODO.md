@@ -1,12 +1,15 @@
 # TODO
 
-**Milestone:** v0.4.0 — Live tab with real BMTC buses · **Target:** 2026-12-20 · **Status:** built, not merged
+**Milestone:** v0.4.0 — Live tab with real BMTC buses · **Target:** 2026-12-20 · **Status:** released 2026-12-19
 
 - [x] Real route numbers
 - [x] Game / Live switch, live buses on the map
 - [x] Bus details, route filter, faint old positions, feed-stopped message
 - [x] Stats for nerds
-- [ ] Try it yourself, then merge and tag v0.4.0
+- [x] Buses glide along the roads between updates
+- [x] Merge and tag v0.4.0 (local)
+
+**Next milestone:** not chosen yet.
 
 ## Earlier
 

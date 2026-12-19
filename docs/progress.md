@@ -80,7 +80,7 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 2. Pick one BACKLOG item for v0.4 from those notes.
 
 ### Live tab (v0.4.0, same day)
-**Done:** Live tab with real BMTC buses and stats for nerds, on `feature/live-tab`. Not merged.
+**Done:** Live tab with real BMTC buses and stats for nerds, from `feature/live-tab`. Merged to `develop` and `main`, tagged `v0.4.0` (local only, nothing pushed).
 
 **Checked:** 10 minutes on the live feed (20 of 20 requests fine, no errors); bus counts equal the raw feed; nose-to-tail count equals a separate brute-force count; feed down, garbage, stopped and hostile text handled; the game came back exactly as it was left; 122 simulated games identical to v0.3.1.
 
@@ -90,4 +90,4 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 
 **Next steps:**
 1. Open the Live tab and look up a route you know. Does it match what you expect?
-2. Merge and tag v0.4.0.
+2. Play 2 rounds of the game (still open from v0.3.1), then pick one BACKLOG item for the next milestone.
