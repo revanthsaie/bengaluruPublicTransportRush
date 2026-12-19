@@ -11,7 +11,7 @@
 
 **v0.4.1 (2026-12-19):** ready to publish: licence, data credits, separate census file.
 
-**Before publishing on GitHub:** decide if the commit email may be public, and public or private first.
+**Before publishing on GitHub:** decide public or private first. (Commit email is already GitHub's noreply address.)
 
 **Next milestone:** not chosen yet.
 

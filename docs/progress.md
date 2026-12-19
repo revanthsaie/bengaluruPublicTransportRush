@@ -96,5 +96,7 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 **Done:** licence, data credits, separate census file and a "not affiliated" note, from `chore/open-source-ready`. Merged to `develop` and `main`, tagged `v0.4.1` (local only, nothing published).
 
 **Next steps:**
-1. Decide if the commit email may be public, and whether the GitHub repo starts private.
+1. Decide whether the GitHub repo starts private or public.
 2. Create the GitHub repo and push.
+
+**Note:** all commits were rewritten to use GitHub's noreply address, so commit IDs from before this point no longer exist. Files, dates and messages are unchanged.
