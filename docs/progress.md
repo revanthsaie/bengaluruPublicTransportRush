@@ -57,8 +57,8 @@
 
 Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `feature/line-editing`).
 
-**Where we stopped:** both branches committed, not merged.
+**Where we stopped:** merged to `develop` and `main`, tagged `v0.3.0` (local only, nothing pushed).
 
 **Next steps:**
 1. Play 2–3 rounds and try zooming, pulling lines and moving stops.
-2. Merge and tag v0.3.0.
+2. Pick one BACKLOG item for v0.4 from those notes.

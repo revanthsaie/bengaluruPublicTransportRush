@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.3.0 — unreleased
+## v0.3.0 — 2026-12-19
 ### Added
 - Pull the middle of a line onto a stop to add it, or onto a stop already on the line to take it off
 - Pull a line onto a road to make buses use that road, with a live preview; click the white dot to undo
