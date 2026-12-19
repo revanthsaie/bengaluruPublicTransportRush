@@ -73,8 +73,8 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 **Auto-played for a high score:** best of 10 fresh games 3,850 (day 20, stopped by a time limit). Showed that the game gets easier after about day 10; see `BACKLOG.md`.
 
 ### Spread-out network (v0.3.1, same day)
-**Done:** stops now spread across the open map (`feature/spread-stops`, built on `fix/move-stop-drag`). Both committed, not merged.
+**Done:** stops now spread across the open map (`feature/spread-stops`, built on `fix/move-stop-drag`). Merged to `develop` and `main`, tagged `v0.3.1` (local only, nothing pushed).
 
 **Next steps:**
 1. Play 2 rounds: does the spread feel good, and is week one still fair?
-2. Merge and tag v0.3.1.
+2. Pick one BACKLOG item for v0.4 from those notes.

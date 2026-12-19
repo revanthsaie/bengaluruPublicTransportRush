@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.3.1 — unreleased
+## v0.3.1 — 2026-12-19
 ### Changed
 - The network now spreads across the open map: many new stops appear 1.2-2.8 km beyond its edge
 - Stops keep coming after the 60th, one every 20 s, up to 100
