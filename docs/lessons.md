@@ -1,5 +1,7 @@
 # Lessons
 
+- **Don't mix number precisions in a comparison.** Route times were calculated in full precision but stored in half, so a time could look better than its own stored copy. The search kept "improving" for ever and froze the page. Store a value as precisely as you compare it.
+
 - **Correct data can still look broken.** The first Live tab was as fresh as possible, but stood still 93% of the time, so it seemed frozen. Watch a live view for a full minute as a user would, and always show when the next update is due.
 
 - **A shortcut can quietly become a rule.** `slice(0, 120)` was meant to save time, but the list was sorted nearest first, so far places were never picked. When cutting a list short, check what its order leaves out.

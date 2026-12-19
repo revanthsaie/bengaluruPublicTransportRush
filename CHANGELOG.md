@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+### Added
+- **Bus pulse** (`src/pulse.html`): Bengaluru's bus speeds, reach and traffic jams by hour, from measured history
+- `src/pipeline/bus_pulse.py` fetches that history into a git-ignored file
+
 ## v0.4.1 — 2026-12-19
 ### Added
 - A noncommercial, share-back licence for the code, and `DATA_LICENSES.md` with the source and licence of every data file

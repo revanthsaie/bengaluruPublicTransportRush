@@ -56,6 +56,21 @@ python src/pipeline/bmtc_routes.py
 - Type a route number (500-D, or 500d) to see only that route. Click a bar under "Busiest routes" to do the same.
 - The game stands still while you look. Nothing is requested when the tab is closed or hidden.
 
+## Bus pulse: a day on Bengaluru's buses
+Three moving pictures of measured bus history, at http://localhost:8765/pulse.html:
+
+- **Speed:** every road coloured by its typical bus speed, hour by hour.
+- **Reach:** the city redrawn in minutes instead of kilometres. It swells at rush hour. Tap anywhere to start from there.
+- **Jams:** how often traffic police found a jam at 558 places, for every hour of the week.
+
+Fetch the history first (about 8 MB; it stays on your computer):
+
+```bash
+python src/pipeline/bus_pulse.py
+```
+
+The moving lights show measured speeds. They are not recordings of individual buses.
+
 ## Architecture
 
 ```mermaid

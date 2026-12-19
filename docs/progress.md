@@ -101,3 +101,14 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 3. Play 2 rounds of the game: are the spread-out stops fun or a chore?
 
 **Note:** all commits were rewritten to use GitHub's noreply address, so commit IDs from before this point no longer exist. Files, dates and messages are unchanged.
+
+## 2026-12-19 — bus pulse
+**Done:** `src/pulse.html` shows the city's bus speeds by hour, how far 45 minutes takes you, and jams across the week. The reach numbers match a second calculation written separately.
+
+**Where we stopped:** branch `feature/bus-pulse`, committed, not merged.
+
+**Good to know:** speeds are one 7-day window that ended 19 Dec 2026. Run `bus_pulse.py` again for a newer week; it replaces the old file.
+
+**Next steps:**
+1. Look at it, then merge into `develop`.
+2. Publish on GitHub (steps in TODO.md).

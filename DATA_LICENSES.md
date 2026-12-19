@@ -15,5 +15,8 @@ If you reuse or change a data file, credit its source and share your version und
 ## Live bus positions
 Not part of this repository. When the Live tab is open, the player's browser reads them from [reclaim.city](https://api.reclaim.city/docs/), an unofficial feed run by volunteers. We found no statement from BMTC about this feed. Before running a busy public site or a paid service on it, ask reclaim.city and BMTC.
 
+## Bus speed and jam history
+Also not part of this repository. `src/pipeline/bus_pulse.py` fetches it from [reclaim.city's traffic API](https://api.reclaim.city/docs/) into a git-ignored file. The speeds are reclaim.city's own measurements of BMTC buses; the jams come from Bengaluru Traffic Police's congestion dashboard. The API says each source keeps its owner's terms and names no licence, so ask before publishing the data itself.
+
 ## Not affiliated
 This is an independent hobby project. It is not made, approved or supported by BMTC, OpenStreetMap or reclaim.city. Don't rely on it to catch a bus.

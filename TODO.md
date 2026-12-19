@@ -17,6 +17,10 @@
 - [ ] Push `main`, `develop` and the version tags
 - [ ] Add a screenshot of the Live tab to the README
 
+**Bus pulse (2026-12-19):** built on `feature/bus-pulse`.
+- [x] Fetch measured history, three scenes, checked by a second calculation
+- [ ] Merge into `develop` (needs your OK)
+
 **Next milestone:** not chosen yet.
 
 ## Earlier

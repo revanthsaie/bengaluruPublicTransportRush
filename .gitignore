@@ -5,3 +5,6 @@ __pycache__/
 .claude/settings.local.json
 .osm_cache/
 data_raw/
+
+# Measured bus speeds: no licence stated for passing them on (see src/pipeline/bus_pulse.py)
+src/data/pulse.json

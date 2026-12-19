@@ -101,6 +101,20 @@ sequenceDiagram
 - **Data use:** about 45 MB an hour (7.5 MB in a 10-minute test).
 - Text from the feed is escaped before it goes into the page.
 
+### Bus pulse (`src/pulse.html`)
+
+```mermaid
+flowchart LR
+  GPS[BMTC bus GPS, last 7 days] --> API[reclaim.city traffic API]
+  Police[Traffic police checks, Aug-Oct 2026] --> API
+  API --> Script[bus_pulse.py] --> File[(pulse.json, git-ignored)]
+  File --> Speed[Speed: roads by hour]
+  File --> Net[Stops + roads graph] --> Reach[Reach: riding minutes]
+  File --> Jams[Jams: 558 places, 168 hours]
+```
+
+A separate page that shares no code with the game. **Reach** runs Dijkstra from one stop for each hour from 6 am to 9 pm, then draws every road point in its real direction but at a distance set by its riding time. Changing buses means walking up to 200 m, or 600 m between stops with the same name. Waiting is not counted. Roads without a bus in some hour use their own usual speed, adjusted by how the whole city changes.
+
 ### Where new stops appear
 - Every open place can be picked. Half of the new stops **fill in** near the start; the other half take a **step outwards**: 1.2-2.8 km from the nearest existing stop, so the network stays connected.
 - After 60 stops, one comes every 20 s and 90% of them step outwards, up to 100 stops.
