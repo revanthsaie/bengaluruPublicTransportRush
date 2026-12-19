@@ -2,8 +2,7 @@
 
 Parked ideas. Not built until the current milestone is done.
 
-- **Late game gets easier, not harder** (found 2026-12-19 with a planning auto-player). Commuters per bus peak around day 10, then fall, because stops are capped at 60 while buses keep coming. 8 of 10 fresh games were still going on day 20. Needs a late-game squeeze: fewer free buses, faster demand growth, or more stops.
-- New stops cluster around the start area, so most of the opened map stays empty late in the game
+- Late-game balance: since stops spread out, a planning auto-player loses around day 9-13 in 4 of 5 games (before: 1 of the same 5 by day 20). Check by hand whether that feels right
 - Trams / trains with different speed and capacity
 - Line looks double-width where it goes out and back on the same road (visual only)
 - On a touch screen, hidden place names can't be shown by pointing

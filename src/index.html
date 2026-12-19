@@ -137,10 +137,14 @@ const CFG = {
   movedGap: 150,         // a moved stop must stay this far (m) from other stops
   maxVias: 6,            // chosen roads per stretch between two stops
   revealStart: 1700, revealPerDay: 950, revealMax: 16000,
-  maxStops: 60,
+  maxStops: 100,
+  // Spread: this share of new stops appears just beyond the network's edge (a connected step
+  // outwards, in metres from the nearest stop); the rest fill in closer to the start.
+  outward: 0.5, stepMin: 1200, stepMax: 2800,
+  lateFrom: 60, lateEvery: 20, lateOutward: 0.9,   // from this many stops on: one every 20 s, mostly outwards
   // Difficulty curve: seconds between new stops, commuter demand, and free buses per day.
   stopEvery: 12, stopFaster: 0.5, stopEveryMin: 7,
-  demandBase: 0.12, demandPerStop: 0.036, demandGrowth: 0.08,
+  demandBase: 0.12, demandPerStop: 0.032, demandGrowth: 0.08,
   busesPerDay: 1,
 };
 // Time-of-day model. Phases: morning rush, midday, evening rush, night.
@@ -583,7 +587,8 @@ const stop = id => S.stopMap.get(id);
 const freeSpot = p => S.stops.every(s => hyp(s.x, s.y, p.x, p.y) >= CFG.minStopGap);
 
 /**
- * Turn the next real place into a stop. Nearby places come first; types the
+ * Turn the next real place into a stop. Some fill in near the start, others take a step
+ * beyond the edge of the network, so it grows with the open map. Types the
  * network doesn't have yet get a boost so every kind of trip becomes possible.
  */
 function spawnStop(forceType, quiet) {
@@ -594,8 +599,16 @@ function spawnStop(forceType, quiet) {
     const typed = cands.filter(p => want.includes(p.type));
     if (typed.length) cands = [typed[0]];
   }
-  const p = pickWeighted(cands.slice(0, 120), c =>
-    Math.exp(-c.d / (S.reveal * 0.5)) * (present.has(c.type) ? 1 : 3) * (c.type === HOME ? 0.6 + Math.min(c.people / TYPICAL_PEOPLE, 3) * 0.4 : 1));
+  let pull = c => Math.exp(-c.d / (S.reveal * 0.5));
+  const outward = S.stops.length >= CFG.lateFrom ? CFG.lateOutward : CFG.outward;
+  if (forceType === undefined && S.stops.length >= 6 && Math.random() < outward) {
+    const step = cands.filter(c => {
+      const gap = Math.min(...S.stops.map(s => hyp(s.x, s.y, c.x, c.y)));
+      return gap >= CFG.stepMin && gap <= CFG.stepMax;
+    });
+    if (step.length) { cands = step; pull = () => 1; }
+  }
+  const p = pickWeighted(cands, c => pull(c) * (present.has(c.type) ? 1 : 3) * (c.type === HOME ? 0.6 + Math.min(c.people / TYPICAL_PEOPLE, 3) * 0.4 : 1));
   if (!p) return null;
   p.used = true;
   const s = { id: S.nextId++, name: p.name, type: p.type, x: p.x, y: p.y, people: p.people,
@@ -740,7 +753,7 @@ function sim(dt) {
   }
   S.stopT -= dt;
   if (S.stopT <= 0) {
-    S.stopT = Math.max(CFG.stopEveryMin, CFG.stopEvery - S.day * CFG.stopFaster);
+    S.stopT = S.stops.length >= CFG.lateFrom ? CFG.lateEvery : Math.max(CFG.stopEveryMin, CFG.stopEvery - S.day * CFG.stopFaster);
     if (S.stops.length < CFG.maxStops) spawnStop();
   }
   const ph = Math.max(0, phaseNow());

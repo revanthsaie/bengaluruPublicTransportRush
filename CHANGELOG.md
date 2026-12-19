@@ -1,7 +1,12 @@
 # Changelog
 
 ## v0.3.1 — unreleased
+### Changed
+- The network now spreads across the open map: many new stops appear 1.2-2.8 km beyond its edge
+- Stops keep coming after the 60th, one every 20 s, up to 100
+- Slightly fewer commuters per stop, to make up for longer lines
 ### Fixed
+- New stops were only picked from the 120 places nearest the start, so most of the city stayed empty
 - Moving a stop needed a hidden "hold still first" step. Now just drag a stop and let go inside its 200 m circle; holding first still works and zooms in
 - Stops can be moved even when no line or bus is free
 - Letting go where nothing can happen now says why

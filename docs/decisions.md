@@ -22,3 +22,4 @@
 | 2026-12-19 | Chosen roads are whole road sections between junctions, not exact points | Guarantees the bus really drives that road, without doubling back to touch a point | Exact waypoints |
 | 2026-12-19 | Scrolling always zooms; dragging the empty map pans | One rule for mouse and trackpad | Two-finger scroll pans (a mouse wheel and a trackpad can't be told apart reliably) |
 | 2026-12-19 | Dragging a stop moves it if released within 200 m, and draws a line if it reaches another stop | It's what the player tried first; no hidden hold | Hold only (not discoverable); a separate move button |
+| 2026-12-19 | New stops step outwards from the network's edge | Spreads over the city but stays connected | Any open place at random (lone stops 10 km away); slower map growth (shows less of the city) |

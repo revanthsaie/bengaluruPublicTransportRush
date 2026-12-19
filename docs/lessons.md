@@ -1,5 +1,7 @@
 # Lessons
 
+- **A shortcut can quietly become a rule.** `slice(0, 120)` was meant to save time, but the list was sorted nearest first, so far places were never picked. When cutting a list short, check what its order leaves out.
+
 - **A gesture nobody can see doesn't exist.** Moving a stop needed a hold that only the start screen mentioned. The first player just dragged it and got a line instead. My tests passed because they knew the trick. Make the obvious gesture work, and show what letting go will do.
 
 - **Seeded tests must not share random numbers with sound or visuals.** Two identical builds gave different simulated games because the delivery beep drew a random pitch based on real time. With the sound off, 100 games matched exactly.

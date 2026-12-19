@@ -78,6 +78,18 @@ flowchart TD
 - **Moved stops** snap to the nearest road inside a 200 m circle around their real place. Main roads win close calls; motorways are skipped. `nodeAt` splits the road there so routes start exactly at the stop. A moved stop must stay 150 m from other stops.
 - **Buses** keep their position on the road when a line changes, as far as the new route allows. If the road under a bus is no longer on the route, it jumps to the nearest point that is.
 
+### Where new stops appear
+- Every open place can be picked. Half of the new stops **fill in** near the start; the other half take a **step outwards**: 1.2-2.8 km from the nearest existing stop, so the network stays connected.
+- After 60 stops, one comes every 20 s and 90% of them step outwards, up to 100 stops.
+
+| Median of 40 starts | 90% of stops within, before | after | open radius |
+|---|---|---|---|
+| Day 5 | 3.2 km | 3.6 km | 5.5 km |
+| Day 10 | 4.5 km | 7.4 km | 10.3 km |
+| Day 20 | 4.5 km | 11.5 km | 16 km |
+
+Difficulty, simple auto-player, 300 games: the weakest 10% last about as long as before (6 min); a typical game is about 40 s shorter (7.8 min, was 8.4).
+
 ### Zoom and pan
 - `cam` is the live view, `camT` the view it glides to. `S.zoomed` is true while the player has their own view; otherwise the camera always fits the whole open area.
 - A new day keeps the player's view. Game over goes back to the whole map, so the stop that failed is visible.
