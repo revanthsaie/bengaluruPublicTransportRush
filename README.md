@@ -1,7 +1,7 @@
 # Rush Hour Routes 🚌
 
 An endless browser game about building a bus network for a growing city.
-v0.2 plays on **real Bengaluru**: OpenStreetMap roads, real named offices,
+It plays on **real Bengaluru**: OpenStreetMap roads, real named offices,
 hospitals, malls, schools, colleges and neighbourhoods. Buses drive the actual
 roads, commuters follow a time-of-day gravity model, and each game starts in a
 random neighbourhood with the map opening up day by day.
@@ -11,10 +11,11 @@ behind, with stats for nerds.
 
 ## Play
 
-The game loads `src/data/bengaluru.json`, so it must be served over HTTP
+The game loads its map from `src/data/`, so it must be served over HTTP
 (opening the file directly won't work):
 
 ```bash
+conda env create -f environment.yml   # only the first time
 conda activate publictransport
 python -m http.server 8765 --directory src
 ```
@@ -36,12 +37,6 @@ Real route numbers for the Live tab (run again if many live buses show no number
 ```bash
 python src/pipeline/bmtc_routes.py
 ```
-
-### Data credits
-- Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
-- Census 2011 ward population and boundaries: [suvajit/opendata](https://github.com/suvajit/opendata), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), adapted into residents near each neighbourhood.
-- Live bus positions: BMTC, through the unofficial open feed of [reclaim.city](https://api.reclaim.city/docs/).
-- Route numbers: BMTC, from [Vonter/bmtc-gtfs](https://github.com/Vonter/bmtc-gtfs) packaged by [reclaim.city](https://github.com/reclaimchennai/India_GTFS), ODbL.
 
 ## How to play
 - **Drag** from a stop through other stops to draw a line. Each line comes with one bus.
@@ -75,3 +70,8 @@ flowchart LR
 ```
 
 The game is one file, `src/index.html` (plain JS, no dependencies). `src/live.js` is loaded only when the Live tab is opened. See `docs/architecture.md`.
+
+## Licence
+- **Code:** [Rush Hour Routes Licence](LICENSE). Free to use, change and share, but not for commercial purposes. Shared versions, and applications that include it, must carry the same licence, and changes must be offered back to this repository. The source is open to read, but this is not an "open source" licence, as those allow commercial use.
+- **Data:** each file keeps its source's licence. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), census figures from [suvajit/opendata](https://github.com/suvajit/opendata) (CC BY-SA 3.0), BMTC routes from [Vonter/bmtc-gtfs](https://github.com/Vonter/bmtc-gtfs) (ODbL). Details in [DATA_LICENSES.md](DATA_LICENSES.md).
+- **Not affiliated with BMTC.** Live positions come from an unofficial feed run by [reclaim.city](https://api.reclaim.city/docs/). Don't rely on them to catch a bus.

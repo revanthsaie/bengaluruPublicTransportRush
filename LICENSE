@@ -1,0 +1,139 @@
+Rush Hour Routes Licence, version 1.0
+(noncommercial, share alike, share back)
+
+Copyright (c) 2026 Revanth Sai Edupuganti
+
+In short (the numbered sections below are what counts):
+- You may use, copy, change and share this software for free.
+- You may not sell it or use it for commercial purposes.
+- If you share a changed version, or an application that includes it, it must
+  come with this same licence and its source code.
+- You must offer your changes back to the original repository.
+
+
+1. Words used here
+
+"Owner" means Revanth Sai Edupuganti.
+
+"Software" means everything in this repository except the data files, which
+keep their own licences (see section 8).
+
+"Original Repository" means
+https://github.com/revanthsaie/bengaluruPublicTransportRush
+or any address the Owner later names in its place.
+
+"Share" means to give a copy to someone else, to publish it, or to let others
+use it over a network, for example by hosting it as a website.
+
+"Changed Version" means any work that is based on the Software or contains a
+modified or translated part of it.
+
+"Including Application" means any application, website, service or other
+software that contains the Software, a Changed Version, or a substantial part
+of either.
+
+"Commercial Purpose" means any use that is primarily intended for, or directed
+towards, commercial advantage or payment. It includes:
+  a. selling, renting or licensing the Software for money or anything of value;
+  b. using it in, or together with, a paid product, service or subscription;
+  c. earning money around it through advertising, sponsorship or the sale of
+     data;
+  d. using it in the operations of a for-profit business.
+
+These are not Commercial Purposes: personal use, hobby projects, study,
+teaching, academic research, use by a non-profit organisation for its
+non-profit work, and reading or running the Software to judge its quality or
+the Owner's work, for example when hiring.
+
+
+2. What you may do
+
+As long as you follow this licence, the Owner gives you a worldwide, free of
+charge, non-exclusive permission to use, copy, change and Share the Software
+for any purpose that is not a Commercial Purpose.
+
+
+3. No commercial use
+
+You may not use the Software, a Changed Version or an Including Application for
+a Commercial Purpose, and you may not allow others to do so, unless the Owner
+has agreed in writing first.
+
+
+4. Same licence
+
+If you Share a Changed Version or an Including Application, you must:
+  a. license the whole of it to everyone under this same licence, without
+     adding further restrictions;
+  b. give everyone who receives or uses it free access to its complete source
+     code, in the form you would use to change it.
+
+Separate third-party components, such as libraries, keep their own licences.
+
+
+5. Share back
+
+If you Share a Changed Version, or an Including Application for which you
+changed the Software, you must do both of these within 30 days of first Sharing
+it:
+  a. publish the source code of your changes to the Software where anyone can
+     read it for free;
+  b. offer those changes to the Original Repository as a pull request.
+
+The Owner may accept, change or decline your changes. Once you have offered
+them, you have met this section, whatever the Owner decides. If the Original
+Repository does not accept pull requests or no longer exists, (a) is enough.
+
+Changes that you keep to yourself and do not Share need not be offered.
+
+
+6. Changes you offer to the Owner
+
+You keep the copyright in your own changes. By offering them to the Original
+Repository, you give the Owner a permanent, irrevocable, worldwide, free of
+charge permission to use, change, Share and license them, under this licence or
+any other terms, including commercial ones. You confirm that you have the right
+to give this permission.
+
+
+7. Keep the notices
+
+Every copy you Share must include this licence, the copyright line above and
+the file DATA_LICENSES.md. A Changed Version must say clearly that it was
+changed, and must not suggest that the Owner supports it.
+
+
+8. Data files
+
+The files in src/data are not covered by this licence. Each keeps the licence
+of its source, as listed in DATA_LICENSES.md, and nothing here limits the
+rights those licences give you.
+
+
+9. Other rights
+
+This licence does not limit rights that the law gives you, such as fair use or
+fair dealing, or rights that you have under the GitHub Terms of Service.
+
+For any other permission, including commercial use, ask the Owner by opening an
+issue in the Original Repository.
+
+
+10. If you break this licence
+
+Your permission ends automatically if you break this licence. It comes back if
+you put things right within 30 days of finding out. The permissions of people
+who received a copy from you, and who follow this licence, continue.
+
+
+11. No warranty
+
+The Software is provided "as is", without warranty of any kind, express or
+implied. As far as the law allows, the Owner is not liable for any claim,
+damage or other liability arising from the Software or its use.
+
+
+12. If a part is invalid
+
+If any part of this licence cannot be enforced, it applies as far as it can be,
+and the rest stays in force.
