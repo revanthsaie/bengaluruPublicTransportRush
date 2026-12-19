@@ -1,5 +1,7 @@
 # Lessons
 
+- **Correct data can still look broken.** The first Live tab was as fresh as possible, but stood still 93% of the time, so it seemed frozen. Watch a live view for a full minute as a user would, and always show when the next update is due.
+
 - **A shortcut can quietly become a rule.** `slice(0, 120)` was meant to save time, but the list was sorted nearest first, so far places were never picked. When cutting a list short, check what its order leaves out.
 
 - **A gesture nobody can see doesn't exist.** Moving a stop needed a hold that only the start screen mentioned. The first player just dragged it and got a line instead. My tests passed because they knew the trick. Make the obvious gesture work, and show what letting go will do.

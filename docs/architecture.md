@@ -85,14 +85,17 @@ sequenceDiagram
   participant F as reclaim.city feed
   T->>F: vehicle_positions.json + vehicles_info.json (every 30 s, only while visible)
   F-->>T: ~5,000 buses: place, direction, time of the position, route id
-  T->>T: keep the newest position per bus, slide there in 2.5 s
+  T->>T: glide each bus along the road to its newest position
   T->>T: recalculate the stats
-  Note over T,F: after a failure, wait 60, 120, then 240 s
+  Note over T,F: after a failure, wait 10, 30, 60, 120, then 240 s
 ```
 - **Link to the game:** `area()` in `index.html` tells the camera what it may look at: the game's open circle, or the whole city. `liveOn` stops the simulation. The game never needs `live.js`.
 - **Speed** = straight line between two real positions of a bus, 20-300 s apart. Above 90 km/h is treated as a GPS jump and ignored.
 - **Standing still** = on a trip but moved less than 30 m. **Nose to tail** = same route and direction, positions taken within 60 s, at most 200 m apart, at least one of the two moving.
-- **Drawing:** only when something changed, otherwise once a second.
+- **Glide:** a bus travels from its previous real position to its newest one in about the time between the two (40-90 s, plus 8). It never goes past the newest position, so it is shown about 1 minute later than the data.
+- **Road for a glide:** nearest road to each end, then the game's A*. If that is much longer than the straight line, or no road is within 45 m, it glides straight. Looked up only for buses on screen when zoomed in. Only reads the game's road graph.
+- **Accuracy (1,675 hidden real positions, 2026-12-19):** the road glide passed 4 m from the real spot in a typical case and 13 m in the worst tenth; a straight line 17 m and 101 m. This checks the path, not the timing.
+- **Drawing:** every frame while the map moves, otherwise 4 to 30 times a second depending on zoom.
 - **Data use:** about 45 MB an hour (7.5 MB in a 10-minute test).
 - Text from the feed is escaped before it goes into the page.
 

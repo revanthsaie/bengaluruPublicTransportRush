@@ -86,6 +86,8 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 
 **Not checked:** a real phone (only a phone-sized window), rush hour on a weekday, and late night with few buses.
 
+**Then:** buses looked frozen between updates, so they now glide along the roads, with a countdown to the next update and a faster retry.
+
 **Next steps:**
 1. Open the Live tab and look up a route you know. Does it match what you expect?
 2. Merge and tag v0.4.0.

@@ -25,3 +25,4 @@
 | 2026-12-19 | New stops step outwards from the network's edge | Spreads over the city but stays connected | Any open place at random (lone stops 10 km away); slower map growth (shows less of the city) |
 | 2026-12-19 | Live buses from reclaim.city's open GTFS-Realtime feed | No key, readable from a browser, standard format | BMTC's app servers directly (undocumented, no stated permission); waiting for BMTC's own feed (no date) |
 | 2026-12-19 | Draw each bus at its newest real position, with its age shown | Honest and as fresh as possible | Guessing where it is now; a slow glide (adds up to a minute of delay) |
+| 2026-12-19 | Live buses glide between their last two real positions (replaces the quick slide) | With the slide the map stood still 93% of the time and looked broken | Keep the slide (1 minute fresher); guess ahead (buses would overshoot and jump back) |

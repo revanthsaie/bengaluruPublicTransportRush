@@ -6,7 +6,7 @@ hospitals, malls, schools, colleges and neighbourhoods. Buses drive the actual
 roads, commuters follow a time-of-day gravity model, and each game starts in a
 random neighbourhood with the map opening up day by day.
 
-The **Live** tab shows where Bengaluru's real BMTC buses are, about 2 minutes
+The **Live** tab shows where Bengaluru's real BMTC buses are, about 3 minutes
 behind, with stats for nerds.
 
 ## Play
@@ -56,7 +56,8 @@ python src/pipeline/bmtc_routes.py
 
 ## Live tab
 - **▲** is a bus on a trip, **●** one that is waiting. Faint means its position is old.
-- Click a bus for its route, speed and the age of its position.
+- Buses glide along the roads between their last two real positions.
+- Click a bus for its route, speed and the age of its position. The small ring is its newest real position.
 - Type a route number (500-D, or 500d) to see only that route. Click a bar under "Busiest routes" to do the same.
 - The game stands still while you look. Nothing is requested when the tab is closed or hidden.
 
