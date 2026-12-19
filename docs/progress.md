@@ -96,7 +96,8 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 **Done:** licence, data credits, separate census file and a "not affiliated" note, from `chore/open-source-ready`. Merged to `develop` and `main`, tagged `v0.4.1` (local only, nothing published).
 
 **Next steps:**
-1. Decide whether the GitHub repo starts private or public.
-2. Create the GitHub repo and push.
+1. Create an empty **public** repo on github.com/new. Suggested name: `rush-hour-routes-bengaluru`.
+2. Push `main`, `develop` and the tags. This Mac may need a GitHub sign-in first.
+3. Play 2 rounds of the game: are the spread-out stops fun or a chore?
 
 **Note:** all commits were rewritten to use GitHub's noreply address, so commit IDs from before this point no longer exist. Files, dates and messages are unchanged.

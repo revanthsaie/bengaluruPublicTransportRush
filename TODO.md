@@ -11,7 +11,11 @@
 
 **v0.4.1 (2026-12-19):** ready to publish: licence, data credits, separate census file.
 
-**Before publishing on GitHub:** decide public or private first. (Commit email is already GitHub's noreply address.)
+**Publishing on GitHub (public), ready to go:**
+- [x] Commit email hidden, whole history checked for private details
+- [ ] Create an empty public repo on github.com/new (no README, licence or .gitignore)
+- [ ] Push `main`, `develop` and the version tags
+- [ ] Add a screenshot of the Live tab to the README
 
 **Next milestone:** not chosen yet.
 
