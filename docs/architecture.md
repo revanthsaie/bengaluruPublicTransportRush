@@ -9,6 +9,8 @@ flowchart LR
     P --> N
     N --> R[game road graph, 25k segments]
     OP --> A[lakes + parks]
+    W[(198 wards, census 2011)] --> PP[population.py: people within 900 m of each home]
+    PP --> P
     P --> H[start hubs: neighbourhoods with every place type within 2.8 km]
   end
   R & P & A & H --> J[src/data/bengaluru.json]
@@ -19,7 +21,7 @@ flowchart LR
 - `roads.nodes`: flat `[x0,y0,x1,y1,…]`
 - `roads.edges`: `[a, b, length_m, class, [x,y,…]]`, geometry starts at node `a`; class 0–4 = motorway…tertiary, 5 = small street
 - `roads.localCost`: routing cost multiplier for class 5 (1.4), so buses prefer main roads
-- `places`: `[name, type, x, y, weight, roadNode]`, type index into `types` (home, office, shop, school, college, hospital); weight = residential km² within 900 m (homes only)
+- `places`: `[name, type, x, y, people, roadNode]`, type index into `types` (home, office, shop, school, college, hospital); people = 2011 residents within 900 m (homes only, otherwise 0)
 - `hubs`: `[name, x, y, placesNearby]`
 - `areas.water` / `areas.parks`: flat rings
 
@@ -38,6 +40,13 @@ Shipping all ~230k small-street segments is too heavy, and main roads alone forc
 
 Detour = road distance ÷ straight-line distance, about 1,800 random place pairs per column.
 
+## Population (`src/pipeline/population.py`)
+People near a home = sum over wards of (ward density × area of the ward inside a 900 m circle).
+- The build stops unless the file is the checked version, has 198 wards, and totals 84,43,675 (the official 2011 figure).
+- Beyond the city limits there are no counts, so we **assume** the density of the sparser quarter of edge wards.
+- Checked against a separate recount (1.5M random points): median ratio 0.999.
+- Limits: 2011 data under-counts areas that grew later; people are spread evenly within a ward.
+
 ## Game
 ```mermaid
 flowchart TD
@@ -50,6 +59,6 @@ flowchart TD
 ```
 
 ### Commuters (gravity model)
-1. Origin stop ∝ phase weight for its type (× housing weight for homes).
+1. Origin stop ∝ phase weight for its type (for homes × residents nearby ÷ average of this game's homes, limited to 0.4–2.2).
 2. Destination type ∝ phase trip mix × Σ exp(−distance / 3 km) over stops of that type.
 3. Routing on the bus network: BFS hops per type; board if the line gets you closer, change at the stop where it gets closest.

@@ -26,7 +26,11 @@ python src/pipeline/build_city.py
 ```
 
 Pulls from OpenStreetMap's Overpass API (retries with backoff and mirrors if busy).
-Map data © OpenStreetMap contributors, ODbL.
+Also downloads the ward population file once into `data_raw/` (git-ignored).
+
+### Data credits
+- Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
+- Census 2011 ward population and boundaries: [suvajit/opendata](https://github.com/suvajit/opendata), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), adapted into residents near each neighbourhood.
 
 ## How to play
 - **Drag** from a stop through other stops to draw a line. Each line comes with one bus.

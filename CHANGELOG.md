@@ -7,6 +7,7 @@
 - Lines follow roads (A* on the road graph); buses drive the actual path
 - Time-of-day gravity model for commuters; day clock with morning/evening rush
 - Random start neighbourhood; the playable area grows each day
+- Busy homes are the populated ones: commuters scaled by 2011 census residents within 900 m
 - Python pipeline `src/pipeline/build_city.py` with Overpass retry + mirrors
 ### Fixed
 - Long detours: useful small streets added, and stops join the road at the nearest point instead of the nearest junction

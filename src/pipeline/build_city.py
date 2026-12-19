@@ -10,7 +10,7 @@ Run from the project root with the project env active::
     conda activate publictransport
     python src/pipeline/build_city.py
 
-Data © OpenStreetMap contributors, ODbL.
+Map data © OpenStreetMap contributors, ODbL. Ward population: see population.py.
 """
 from __future__ import annotations
 
@@ -23,8 +23,8 @@ import numpy as np
 import osmnx as ox
 import shapely
 from shapely.geometry import LineString, MultiPolygon, Polygon
-from shapely.strtree import STRtree
 
+from population import Wards
 from road_network import LOCAL, Edge, build_game_network
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -120,21 +120,19 @@ def classify(row) -> str | None:
 
 
 def build_places() -> tuple[list, list]:
-    """Named places, thinned so the map isn't cluttered, plus a home weight per neighbourhood."""
+    """Named places, thinned so the map isn't cluttered, plus how many people live near each neighbourhood."""
     tags = {
         "amenity": ["hospital", "school", "college", "university"],
         "shop": ["mall"],
         "office": ["company", "it", "yes", "corporate", "government"],
         "place": ["suburb", "neighbourhood", "quarter"],
-        "landuse": ["commercial", "residential"],
+        "landuse": ["commercial"],
     }
     gdf = ox.features_from_bbox(BBOX, tags)
     gdf = gdf[gdf.geometry.notna()].copy()
     gdf["geom_m"] = gdf.geometry.apply(project_geom)
 
-    residential = [g for g, lu in zip(gdf["geom_m"], gdf.get("landuse")) if lu == "residential"
-                   and isinstance(g, (Polygon, MultiPolygon))]
-    res_tree = STRtree(residential)
+    wards = Wards(ROOT / "data_raw", project_geom)
 
     candidates = []
     for _, row in gdf.iterrows():
@@ -149,15 +147,11 @@ def build_places() -> tuple[list, list]:
         if pt is None:
             continue
         size = g.area if isinstance(g, (Polygon, MultiPolygon)) else 0.0
-        weight = 1.0
-        if kind == "home":
-            buf = pt.buffer(900)
-            idx = res_tree.query(buf)
-            weight = 0.2 + sum(residential[i].intersection(buf).area for i in idx) / 1e6
-        candidates.append({"name": name.strip(), "kind": kind, "x": pt.x, "y": pt.y, "size": size, "w": weight})
+        people = wards.people_near(pt) if kind == "home" else 0
+        candidates.append({"name": name.strip(), "kind": kind, "x": pt.x, "y": pt.y, "size": size, "people": people})
 
     # Keep the biggest/most important first, then thin by spacing per type and dedupe names.
-    candidates.sort(key=lambda c: (c["kind"] != "office" or not TECH_PARK.search(c["name"]), -c["size"], -c["w"]))
+    candidates.sort(key=lambda c: (c["kind"] != "office" or not TECH_PARK.search(c["name"]), -c["size"], -c["people"]))
     kept: list[dict] = []
     grid: dict[tuple, list] = {}
     names_seen = set()
@@ -174,7 +168,7 @@ def build_places() -> tuple[list, list]:
         names_seen.add(key_name)
         kept.append(c)
 
-    places = [[c["name"], TYPES.index(c["kind"]), round(c["x"]), round(c["y"]), round(c["w"], 2)] for c in kept]
+    places = [[c["name"], TYPES.index(c["kind"]), round(c["x"]), round(c["y"]), c["people"]] for c in kept]
     counts = {t: sum(1 for p in places if p[1] == i) for i, t in enumerate(TYPES)}
     print(f"places: {len(places)} {counts}")
     return places, kept

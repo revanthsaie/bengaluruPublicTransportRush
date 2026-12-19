@@ -1,6 +1,8 @@
 name: publictransport
 channels:
+  - conda-forge
   - defaults
 dependencies:
   - python=3.12
   - osmnx
+  - scipy

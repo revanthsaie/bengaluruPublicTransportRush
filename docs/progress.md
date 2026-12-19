@@ -31,3 +31,13 @@
 1. Play 2–3 rounds by hand and note what feels too easy, hard or confusing.
 2. M4: census 2011 ward population for home weights (needs a file download, ask first).
 3. Tune difficulty, then merge and tag v0.2.0.
+
+### Census population (M4, same day)
+**Done:** neighbourhoods with more residents now send more commuters (2011 census). The more populated half of homes sends 1.8× the trips of the other half. Overall difficulty is close to before: median auto-played game 182 s vs 190 s over 40 games.
+
+**Where we stopped:** branch `feature/real-bengaluru`, committed, not merged.
+
+**Next steps:**
+1. Play 2–3 rounds by hand and note what feels too easy, hard or confusing.
+2. Tune difficulty from those notes.
+3. Merge and tag v0.2.0.

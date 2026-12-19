@@ -1,5 +1,8 @@
 # Lessons
 
+- **Check a stand-in measure against the real thing.** Residential land from OpenStreetMap stood in for population, but its correlation with census numbers was −0.22: the dense core is barely tagged as residential, so crowded areas looked empty.
+- **Changing one weight can move difficulty by accident.** Census weights first raised homes' share of trips from 26% to 34%. Compare old and new on the same seeds before committing.
+
 - **Measure before choosing the fix.** The planned detour fix (add `unclassified` roads) would have added only 1,203 segments; the missing streets were `residential` (227k). Counting road types first avoided a fix that does almost nothing.
 - **`conda run` drops piped stdin by default**, so `conda run python - <<EOF` silently runs nothing. Put the script in a file, or call the env's python directly.
 
