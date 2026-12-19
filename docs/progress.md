@@ -55,9 +55,10 @@
 ### Line editing (v0.3, same day)
 **Done:** add or remove stops mid-line, choose roads, move stops up to 200 m. 100 simulated games match v0.2.0 exactly; ~3,900 random edits ran without errors.
 
-**Where we stopped:** branch `feature/line-editing`, committed, not merged.
+Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `feature/line-editing`).
+
+**Where we stopped:** both branches committed, not merged.
 
 **Next steps:**
-1. Play 2–3 rounds and try the three gestures.
+1. Play 2–3 rounds and try zooming, pulling lines and moving stops.
 2. Merge and tag v0.3.0.
-3. Likely v0.4: pan and zoom, so editing stays precise on a crowded map.

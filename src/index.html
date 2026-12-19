@@ -59,7 +59,10 @@
   .choice b { display:block; margin:6px 0 2px; }
   .choice span { font-size:13px; color:var(--sub); }
   .choice:hover { background:#e8f0fe; }
+  #zoom { position:fixed; right:14px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:6px; padding:6px; }
+  #zoom button { width:34px; height:34px; padding:0; font-size:18px; }
   @media (max-width:640px) {
+    #zoom { right:8px; }
     #top, #bottom { gap:6px; padding-left:8px; padding-right:8px; }
     #bottom { padding-bottom:34px; }
     #attr { left:0; right:0; bottom:0; font-size:9px; text-align:center; border-radius:0; }
@@ -86,6 +89,11 @@
   <div class="card" id="legend"></div>
   <div class="card" id="palette"></div>
   <div class="card" id="inv"></div>
+</div>
+<div class="card" id="zoom">
+  <button id="bIn" title="Zoom in (+)">＋</button>
+  <button id="bOut" title="Zoom out (−)">−</button>
+  <button id="bFit" title="Show the whole map (0)">⤢</button>
 </div>
 <div id="attr">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · Census 2011 wards: <a href="https://github.com/suvajit/opendata" target="_blank" rel="noopener">suvajit</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>, adapted)</div>
 
@@ -411,10 +419,44 @@ const W2S = (x, y) => [(x - cam.cx) * cam.s + scx(), (y - cam.cy) * cam.s + scy(
 
 const S2W = (px, py) => [(px - scx()) / cam.s + cam.cx, (py - scy()) / cam.s + cam.cy];
 
+const ZOOM_MAX = 0.8;     // closest zoom, px per metre
+/** Scale at which the whole open area fits on screen. */
+const fitScale = () => Math.min(VW, VH - 150) / (2 * S.reveal * 1.06);
+/** Aim the camera at the whole open area, or keep the player's own view if they zoomed in. */
 function fitCamera() {
   if (!S) return;
-  camT.s = Math.min(VW, VH - 150) / (2 * S.reveal * 1.06);
-  camT.cx = S.centre.x; camT.cy = S.centre.y;
+  if (S.zoomed) { clampView(); return; }
+  camT.s = fitScale(); camT.cx = S.centre.x; camT.cy = S.centre.y;
+}
+/** Keep a zoomed-in view over the open area. */
+function clampView() {
+  camT.s = clamp(camT.s, fitScale(), Math.max(ZOOM_MAX, fitScale()));
+  const r = S.reveal * 1.06, mx = Math.max(0, r - VW / 2 / camT.s), my = Math.max(0, r - (VH - 150) / 2 / camT.s);
+  camT.cx = clamp(camT.cx, S.centre.x - mx, S.centre.x + mx);
+  camT.cy = clamp(camT.cy, S.centre.y - my, S.centre.y + my);
+}
+/** Zoom by a factor, keeping the map point under screen point (px,py) in place. glide = animate. */
+function zoomAt(factor, px, py, glide = false) {
+  if (!S || S.modal || (drag && drag.kind === 'move')) return;
+  const from = glide ? camT : cam, s1 = Math.min(from.s * factor, Math.max(ZOOM_MAX, fitScale()));
+  if (factor < 1 && s1 <= fitScale() * 1.02) { showAll(); return; }
+  const dx = px - scx(), dy = py - scy(), wx = dx / from.s + from.cx, wy = dy / from.s + from.cy;
+  S.zoomed = true;
+  camT.s = s1; camT.cx = wx - dx / s1; camT.cy = wy - dy / s1;
+  clampView();
+  if (glide) zoomBack = true; else Object.assign(cam, camT);
+}
+/** Slide the map by a number of screen pixels. Only does something when zoomed in. */
+function panBy(dx, dy) {
+  if (!S.zoomed) return;
+  Object.assign(camT, cam);
+  camT.cx -= dx / cam.s; camT.cy -= dy / cam.s;
+  clampView(); Object.assign(cam, camT);
+}
+function showAll() { if (!S) return; S.zoomed = false; fitCamera(); zoomBack = true; }
+function goTo(s) {
+  S.zoomed = true; camT.s = Math.max(camT.s, 0.2); camT.cx = s.x; camT.cy = s.y;
+  clampView(); zoomBack = true;
 }
 function resize() {
   dpr = window.devicePixelRatio || 1; VW = innerWidth; VH = innerHeight;
@@ -428,17 +470,18 @@ function polyPath(g, ring) {
   for (let k = 2; k < ring.length; k += 2) g.lineTo(ring[k], ring[k + 1]);
   g.closePath();
 }
+const BG_MARGIN = 160;   // px painted beyond each screen edge, so panning doesn't show blank strips
+let bgCost = 0;
 /** Paint roads, lakes and parks for the current camera into an offscreen canvas. */
 function renderBg() {
-  if (!bg || bg.width !== cv.width || bg.height !== cv.height) {
-    bg = document.createElement('canvas'); bg.width = cv.width; bg.height = cv.height;
-  }
+  const t0 = performance.now(), M = BG_MARGIN, bw = cv.width + Math.round(2 * M * dpr), bh = cv.height + Math.round(2 * M * dpr);
+  if (!bg || bg.width !== bw || bg.height !== bh) { bg = document.createElement('canvas'); bg.width = bw; bg.height = bh; }
   const g = bg.getContext('2d'), s = cam.s;
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.fillStyle = '#e9e5dc'; g.fillRect(0, 0, bg.width, bg.height);
-  g.setTransform(dpr * s, 0, 0, dpr * s, dpr * (scx() - cam.cx * s), dpr * (scy() - cam.cy * s));
-  const vx0 = cam.cx - scx() / s - 200, vx1 = cam.cx + (VW - scx()) / s + 200;
-  const vy0 = cam.cy - scy() / s - 200, vy1 = cam.cy + (VH - scy()) / s + 200;
+  g.setTransform(dpr * s, 0, 0, dpr * s, dpr * (scx() + M - cam.cx * s), dpr * (scy() + M - cam.cy * s));
+  const vx0 = cam.cx - (scx() + M) / s - 200, vx1 = cam.cx + (VW - scx() + M) / s + 200;
+  const vy0 = cam.cy - (scy() + M) / s - 200, vy1 = cam.cy + (VH - scy() + M) / s + 200;
   const inView = o => o.x1 > vx0 && o.x0 < vx1 && o.y1 > vy0 && o.y0 < vy1;
   const water = AREAS.water.filter(inView), parks = AREAS.parks.filter(inView);
   // Zoomed far out, small streets are ~1 px wide: skip drawing them (buses still use them).
@@ -476,18 +519,21 @@ function renderBg() {
     g.beginPath(); g.arc(S.centreShown.x, S.centreShown.y, reveal, 0, Math.PI * 2); g.stroke();
     g.setLineDash([]);
   }
-  bgCam = { ...cam }; bgReveal = reveal; lastBg = performance.now();
+  bgCam = { ...cam }; bgReveal = reveal; lastBg = performance.now(); bgCost = lastBg - t0;
 }
+const camWas = { cx: 0, cy: 0, s: 0 };   // camera in the previous frame
 /** Draw the cached background, scaled/shifted to the live camera; re-render when it drifts. */
 function drawBg() {
   const now = performance.now();
   const drift = !bgCam || Math.abs(cam.s / bgCam.s - 1) > 0.004 ||
     hyp(cam.cx, cam.cy, bgCam.cx, bgCam.cy) * cam.s > 1.5 || Math.abs((S ? S.revealShown : 0) - bgReveal) * cam.s > 1;
-  const settled = Math.abs(camT.s / cam.s - 1) < 0.002 && (!S || Math.abs(S.reveal - S.revealShown) * cam.s < 1);
-  if (drift && (now - lastBg > 110 || settled || !bgCam)) renderBg();
+  const still = camWas.s === cam.s && camWas.cx === cam.cx && camWas.cy === cam.cy;
+  Object.assign(camWas, cam);
+  const settled = still && Math.abs(camT.s / cam.s - 1) < 0.002 && (!S || Math.abs(S.reveal - S.revealShown) * cam.s < 1);
+  if (drift && (now - lastBg > Math.max(110, 3 * bgCost) || settled || !bgCam)) renderBg();
   const k = cam.s / bgCam.s;
-  const ox = dpr * ((bgCam.cx - cam.cx) * cam.s + scx() * (1 - k));
-  const oy = dpr * ((bgCam.cy - cam.cy) * cam.s + scy() * (1 - k));
+  const ox = dpr * ((bgCam.cx - cam.cx) * cam.s + scx() - k * (scx() + BG_MARGIN));
+  const oy = dpr * ((bgCam.cy - cam.cy) * cam.s + scy() - k * (scy() + BG_MARGIN));
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#e9e5dc'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.drawImage(bg, ox, oy, bg.width * k, bg.height * k);
@@ -497,7 +543,9 @@ function drawBg() {
 let S = null, drag = null, fx = [];
 let pointer = null;       // last pointer position over the map, for name labels
 let hoverLine = null;     // line under the mouse, to show it can be pulled
-let zoomBack = false;     // after moving a stop, glide back out quickly
+let zoomBack = false;     // glide to the target view quickly
+const fingers = new Map(); // touch points currently down, for pinching
+let alerts = [];          // off-screen warnings drawn this frame, so they can be tapped
 let best = +(localStorage.getItem(BEST_KEY) || 0);
 /** Centre of the open area: the start point, nudged inwards so it never shows land beyond the map data. */
 function openCentre(hub, r) {
@@ -519,6 +567,7 @@ function newGame(hubIdx) {
     busesFree: 3, linesUnlocked: 3, cap: 6, capUps: 0,
     reveal: revealFor(1), revealShown: revealFor(1),
     centre: openCentre(hub, revealFor(1)), centreShown: openCentre(hub, revealFor(1)),
+    zoomed: false,           // true while the player has their own zoomed-in view
     paused: false, speed: 1, over: false, modal: null, overStop: null, paletteDirty: true,
   };
   // Every real place within reach of this game, nearest first.
@@ -740,11 +789,13 @@ function capAt(p) {
 }
 
 /*
- * One pointer, four gestures (drag.kind):
+ * What a press turns into (drag.kind):
  *   line  - draw a new line, or extend one from its end tab
  *   press - finger is down on a stop: moving starts a new line, holding still starts a move
  *   move  - carry a stop to a road within CFG.moveRadius of its real place
  *   pull  - pull a line onto a road (choose that road) or onto a stop (add it, or take it off)
+ *   pan   - slide the map (press on empty map)
+ *   pinch - two fingers: zoom and slide
  */
 const HOLD_MS = 350, SLOP = 6;
 
@@ -797,26 +848,79 @@ function startLine(st, p) {
   const color = freeColor();
   if (!color) { toast('All your lines are in use. Delete one, or unlock more tomorrow.'); return null; }
   if (S.busesFree <= 0) { toast('No spare bus for a new line.'); return null; }
-  return { kind: 'line', L: { id: S.nextLineId++, color, stops: [st.id], loop: false, buses: [], via: new Map() }, end: 'end', p, added: 0, isNew: true };
+  return { kind: 'line', L: { id: S.nextLineId++, color, stops: [st.id], loop: false, buses: [], via: new Map() }, end: 'end', p, p0: p, added: 0, isNew: true };
 }
 
 cv.addEventListener('contextmenu', e => e.preventDefault());   // a long press must not open a menu
+/** Second finger down: drop whatever one finger had started and pinch instead, unless a line is half drawn. */
+function startPinch() {
+  if (!S || S.modal || (drag && drag.kind === 'line' && drag.added > 0)) return;
+  if (drag) clearTimeout(drag.timer);
+  drag = { kind: 'pinch', was: [...fingers.values()].slice(0, 2) };
+}
+function movePinch() {
+  const now = [...fingers.values()].slice(0, 2), was = drag.was;
+  if (now.length < 2) return;
+  const mid = f => [(f[0].x + f[1].x) / 2, (f[0].y + f[1].y) / 2], gap = f => Math.max(20, hyp(f[0].x, f[0].y, f[1].x, f[1].y));
+  const [x0, y0] = mid(was), [x1, y1] = mid(now);
+  panBy(x1 - x0, y1 - y0);
+  zoomAt(gap(now) / gap(was), x1, y1);
+  drag.was = now;
+}
+/** Near the screen edge while drawing or pulling a line, slide the map along. */
+function edgePan(dt) {
+  if (!drag || !S.zoomed || (drag.kind !== 'line' && drag.kind !== 'pull') || !drag.p0) return;
+  const { p, p0 } = drag, E = 44;
+  if (hyp(p.x, p.y, p0.x, p0.y) < 20) return;
+  const push = (v, max) => v < E ? (E - v) / E : v > max - E ? (max - E - v) / E : 0;
+  const dx = clamp(push(p.x, VW), -1, 1), dy = clamp(push(p.y, VH), -1, 1);
+  if (!dx && !dy) return;
+  panBy(dx * 700 * dt, dy * 700 * dt);
+  if (drag.kind === 'pull') aimPull(); else { const st = stopAtScreen(p, 20); if (st) tryAdd(st); }
+}
+
+addEventListener('wheel', e => {
+  if (e.target.closest && e.target.closest('#modal')) return;
+  e.preventDefault();                               // also stops a trackpad pinch from zooming the whole page
+  const dy = e.deltaY * (e.deltaMode ? 16 : 1), p = screenPt(e);
+  zoomAt(Math.exp(-(e.ctrlKey ? clamp(dy, -30, 30) * 0.012 : clamp(dy, -80, 80) * 0.0025)), p.x, p.y);
+}, { passive: false });
+// Safari on a Mac reports trackpad pinches as gesture events instead.
+let gestureWas = 1;
+addEventListener('gesturestart', e => { e.preventDefault(); gestureWas = 1; });
+addEventListener('gesturechange', e => {
+  e.preventDefault();
+  if (!fingers.size) { const p = screenPt(e); zoomAt(e.scale / gestureWas, p.x, p.y); }
+  gestureWas = e.scale;
+});
+
 cv.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch') {
+    fingers.set(e.pointerId, screenPt(e));
+    if (fingers.size === 2) { startPinch(); if (drag && drag.kind === 'pinch') cv.setPointerCapture(e.pointerId); return; }
+  }
   if (!S || S.over || S.modal || drag || e.button) return;
   initAudio();
   hoverLine = null;
-  const p = screenPt(e), { cap, st, line } = grabAt(p, e.pointerType === 'mouse');
+  const at = screenPt(e), alert = alerts.find(a => hyp(a.x, a.y, at.x, at.y) < 24);
+  if (alert) { goTo(alert.s); return; }
+  const p = at, { cap, st, line } = grabAt(p, e.pointerType === 'mouse');
   if (cap) {
-    drag = { kind: 'line', L: cap.L, end: cap.end, p, added: 0, isNew: false };
+    drag = { kind: 'line', L: cap.L, end: cap.end, p, p0: p, added: 0, isNew: false };
   } else if (st) {
     const press = drag = { kind: 'press', st, p, p0: p };
     press.timer = setTimeout(() => { if (drag === press) startMove(press); }, HOLD_MS);
   } else if (line) {
     drag = { kind: 'pull', ...line, p, p0: p, moved: false, plan: null };
+  } else {
+    drag = { kind: 'pan', p };
+    if (S.zoomed) cv.style.cursor = 'grabbing';
   }
   if (drag) { drag.pid = e.pointerId; cv.setPointerCapture(e.pointerId); }
 });
 cv.addEventListener('pointermove', e => {
+  if (fingers.has(e.pointerId)) fingers.set(e.pointerId, screenPt(e));
+  if (drag && drag.kind === 'pinch') { movePinch(); return; }
   if (drag && drag.pid !== undefined && e.pointerId !== drag.pid) return;
   pointer = screenPt(e);
   if (!drag) {
@@ -824,6 +928,7 @@ cv.addEventListener('pointermove', e => {
     cv.style.cursor = hoverLine ? 'grab' : '';
     return;
   }
+  if (drag.kind === 'pan') { panBy(pointer.x - drag.p.x, pointer.y - drag.p.y); drag.p = pointer; return; }
   drag.p = pointer;
   if (drag.kind === 'press') {
     if (hyp(pointer.x, pointer.y, drag.p0.x, drag.p0.y) <= SLOP) return;
@@ -839,8 +944,9 @@ cv.addEventListener('pointermove', e => {
   if (st) tryAdd(st);
 });
 cv.addEventListener('pointerleave', () => { pointer = null; hoverLine = null; });
-cv.addEventListener('pointerup', e => { if (!drag || drag.pid === undefined || drag.pid === e.pointerId) finishDrag(); });
+cv.addEventListener('pointerup', e => { fingers.delete(e.pointerId); if (!drag || drag.pid === undefined || drag.pid === e.pointerId) finishDrag(); });
 cv.addEventListener('pointercancel', e => {
+  fingers.delete(e.pointerId);
   if (!drag || (drag.pid !== undefined && drag.pid !== e.pointerId)) return;
   if (drag.kind === 'line') finishDrag(); else { clearTimeout(drag.timer); drag = null; fitCamera(); }
 });
@@ -997,6 +1103,7 @@ function tryAdd(st) {
   changed(); beep(600 + ids.length * 30, 0.06, 'sine', 0.04);
 }
 function finishDrag() {
+  if (drag && (drag.kind === 'pan' || drag.kind === 'pinch')) { drag = null; cv.style.cursor = ''; return; }
   if (drag && drag.kind === 'press') { clearTimeout(drag.timer); drag = null; return; }
   if (drag && drag.kind === 'move') { dropMove(); drag = null; zoomBack = true; return; }
   if (drag && drag.kind === 'pull') { dropPull(); drag = null; return; }
@@ -1102,7 +1209,7 @@ function drawMove() {
 }
 
 function drawDrag() {
-  if (!drag || drag.kind === 'press') return;
+  if (!drag || ['press', 'pan', 'pinch'].includes(drag.kind)) return;
   if (drag.kind === 'move') { drawMove(); return; }
   if (drag.kind === 'pull') { drawPull(); return; }
   const L = drag.L, from = stop(drag.end === 'end' ? L.stops[L.stops.length - 1] : L.stops[0]);
@@ -1197,6 +1304,32 @@ function drawBuses() {
     }
   }
 }
+/** Arrows at the screen edge for overcrowded stops you can't see. Tap one to go there. */
+function drawAlerts() {
+  alerts = [];
+  if (!S.zoomed || S.over || (drag && drag.kind === 'move')) return;
+  const L = 34, R = VW - 78, T = 120, B = VH - 130, mx = (L + R) / 2, my = (T + B) / 2;
+  const pulse = (Math.sin(performance.now() / 120) + 1) / 2;
+  for (const s of S.stops) {
+    if (s.q.length <= CFG.stopCap) continue;
+    const [x, y] = W2S(s.x, s.y);
+    if (x > 0 && x < VW && y > 60 && y < VH - 60) continue;
+    const dx = x - mx, dy = y - my, k = Math.min((R - mx) / Math.abs(dx || 1e-9), (B - my) / Math.abs(dy || 1e-9));
+    const ax = mx + dx * k, ay = my + dy * k, a = Math.atan2(dy, dx);
+    ctx.save(); ctx.translate(ax, ay);
+    ctx.fillStyle = `rgba(217,48,37,${0.75 + 0.25 * pulse})`;
+    ctx.shadowColor = '#fff'; ctx.shadowBlur = 8;      // stand out over busy lines
+    ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.shadowColor = 'transparent';
+    ctx.rotate(a); ctx.beginPath(); ctx.moveTo(32, 0); ctx.lineTo(20, -9); ctx.lineTo(20, 9); ctx.closePath(); ctx.fill(); ctx.rotate(-a);
+    ctx.lineWidth = 3; ctx.strokeStyle = '#fff';       // how close this stop is to ending the game
+    ctx.beginPath(); ctx.arc(0, 0, 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * s.over); ctx.stroke();
+    ctx.font = '13px "Apple Color Emoji","Segoe UI Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+    ctx.fillText(TYPES[s.type].icon, 0, 1);
+    ctx.restore();
+    alerts.push({ s, x: ax, y: ay });
+  }
+}
 function drawFx(dt) {
   ctx.font = '700 15px -apple-system, sans-serif'; ctx.textAlign = 'center';
   fx = fx.filter(f => (f.t += dt) < 0.9);
@@ -1218,6 +1351,7 @@ function draw(dt) {
   if (!onTop) drawDrag();
   drawStops(); drawBuses(); drawFx(dt);
   if (onTop) drawDrag();
+  drawAlerts();
 }
 
 function setText(id, v) { const el = $(id); if (el.textContent !== String(v)) el.textContent = v; }
@@ -1277,13 +1411,14 @@ function openStart() {
       <li><b>Drag a line's end tab</b> to extend it. Finish on the first stop to make a loop.</li>
       <li><b>Pull the middle of a line</b> onto a stop to add it (or take it off), or onto a road to use that road. Tap the white dot to undo a road.</li>
       <li><b>Hold a stop</b>, then drag it up to 200 m to a nearby road.</li>
+      <li><b>Scroll or pinch</b> to zoom. Drag the empty map to move around.</li>
       <li>Dots are commuters, coloured by where they're headed. Mornings go to offices, schools and colleges; evenings go home.</li>
       <li>Each morning the city opens up further and you get a free bus: add it to a line with ＋.</li>
       <li>If a stop stays overcrowded until its red ring fills, the game ends.</li>
     </ul>
     <button class="go" data-go="start">Start</button>
     <button class="alt" data-go="shuffle">🎲 Start somewhere else</button>
-    <div class="keys">Space pause · 1 / 2 speed · M mute · you can draw while paused</div>`);
+    <div class="keys">Space pause · 1 / 2 speed · + − 0 zoom · M mute · you can draw while paused</div>`);
 }
 
 const REWARDS = {
@@ -1301,6 +1436,7 @@ function openReward() {
 }
 function gameOver(s) {
   S.over = true; S.overStop = s; drag = null;
+  showAll();                                        // make sure the stop that failed is in view
   const newBest = S.score > best;
   if (newBest) { best = S.score; localStorage.setItem(BEST_KEY, best); }
   beep(330, 0.2, 'triangle', 0.06); setTimeout(() => beep(220, 0.35, 'triangle', 0.06), 180);
@@ -1327,11 +1463,19 @@ $('bPause').onclick = togglePause;
 $('b1').onclick = () => setSpeed(1);
 $('b2').onclick = () => setSpeed(2);
 $('bMute').onclick = toggleMute;
+const zoomStep = f => zoomAt(f, scx(), scy(), true);
+$('bIn').onclick = () => zoomStep(1.6);
+$('bOut').onclick = () => zoomStep(1 / 1.6);
+$('bFit').onclick = showAll;
 addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); togglePause(); }
   if (e.key === '1') setSpeed(1);
   if (e.key === '2') setSpeed(2);
   if (e.key === 'm' || e.key === 'M') toggleMute();
+  if (e.metaKey || e.ctrlKey) return;               // leave the browser's own zoom keys alone
+  if (e.key === '+' || e.key === '=') zoomStep(1.6);
+  if (e.key === '-') zoomStep(1 / 1.6);
+  if (e.key === '0' && !(S && S.modal)) showAll();
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && !S.over && !S.modal) S.paused = true; });
 addEventListener('resize', resize);
@@ -1349,7 +1493,8 @@ function frame(now) {
     } else {
       const kc = zoomBack ? Math.min(1, dt * 7) : k;
       cam.s += (camT.s - cam.s) * kc; cam.cx += (camT.cx - cam.cx) * kc; cam.cy += (camT.cy - cam.cy) * kc;
-      if (Math.abs(cam.s / camT.s - 1) < 0.002) zoomBack = false;
+      if (Math.abs(cam.s / camT.s - 1) < 0.002 && hyp(cam.cx, cam.cy, camT.cx, camT.cy) * cam.s < 1) zoomBack = false;
+      edgePan(dt);
     }
     S.revealShown += (S.reveal - S.revealShown) * k;
     S.centreShown.x += (S.centre.x - S.centreShown.x) * k; S.centreShown.y += (S.centre.y - S.centreShown.y) * k;

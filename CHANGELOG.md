@@ -5,6 +5,8 @@
 - Pull the middle of a line onto a stop to add it, or onto a stop already on the line to take it off
 - Pull a line onto a road to make buses use that road, with a live preview; click the white dot to undo
 - Hold a stop, then drag it up to 200 m to a nearby road (the view zooms in and time stops while you carry it)
+- Zoom with scroll, pinch, the side buttons or + − 0; drag the empty map to move around
+- Red arrows at the screen edge for overcrowded stops you can't see; tap one to go there
 ### Changed
 - The start sheet scrolls on short screens
 

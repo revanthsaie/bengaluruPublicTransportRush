@@ -76,6 +76,13 @@ flowchart TD
 - **Moved stops** snap to the nearest road inside a 200 m circle around their real place. Main roads win close calls; motorways are skipped. `nodeAt` splits the road there so routes start exactly at the stop. A moved stop must stay 150 m from other stops.
 - **Buses** keep their position on the road when a line changes, as far as the new route allows. If the road under a bus is no longer on the route, it jumps to the nearest point that is.
 
+### Zoom and pan
+- `cam` is the live view, `camT` the view it glides to. `S.zoomed` is true while the player has their own view; otherwise the camera always fits the whole open area.
+- A new day keeps the player's view. Game over goes back to the whole map, so the stop that failed is visible.
+- The view can't leave the open area. While drawing or pulling a line, the map slides when the pointer nears the screen edge.
+- The background is painted 160 px beyond the screen and reused while moving, so panning stays smooth.
+- On a simulated day-8 map, 59 of 62 line stretches could be grabbed with the whole map shown, and all 62 at 3× zoom.
+
 ### Difficulty
 All settings are in `CFG` in `src/index.html`. Tuned with an auto-player on 100–150 simulated games each:
 
