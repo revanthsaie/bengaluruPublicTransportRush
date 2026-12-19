@@ -61,7 +61,31 @@
   .choice:hover { background:#e8f0fe; }
   #zoom { position:fixed; right:14px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:6px; padding:6px; }
   #zoom button { width:34px; height:34px; padding:0; font-size:18px; }
+  /* Live tab: the game's own cards step aside, its map stays. */
+  .col { display:flex; flex-direction:column; gap:8px; align-items:flex-start; }
+  #tabs { display:flex; gap:4px; padding:4px; }
+  body.live .game, body.live #bottom, body.live #modal { display:none; }
+  body:not(.live) .liveOnly { display:none; }
+  #live { position:fixed; left:12px; top:62px; width:290px; max-height:calc(100% - 100px); overflow-y:auto; overscroll-behavior:contain; font-size:13px; }
+  #live input { font:inherit; width:100%; padding:7px 10px; border:1px solid #d9d5cb; border-radius:9px; background:#fff; color:var(--ink); -webkit-user-select:text; user-select:text; }
+  #live .head { font-weight:600; font-size:15px; }
+  #live .warn { color:#a33b00; font-weight:600; }
+  #live .pick { background:#f4f2ec; border-radius:10px; padding:8px 10px; margin-top:8px; line-height:1.45; }
+  #live .pick b { font-size:15px; }
+  #live summary { cursor:pointer; font-weight:600; margin-top:10px; }
+  #live h3 { font-size:12px; margin:14px 0 5px; }
+  #live .tiles { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
+  #live .tile { background:#f4f2ec; border-radius:10px; padding:7px 9px; }
+  #live .tile b { display:block; font-size:19px; line-height:1.2; }
+  #live .row { display:grid; grid-template-columns:72px 1fr 40px; gap:6px; align-items:center; width:100%; padding:2px 0; background:none; border-radius:4px; text-align:left; font-size:12px; }
+  #live button.row:hover { background:#eeebe3; }
+  #live .row span:first-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #live .row i { display:block; height:10px; min-width:2px; background:#2a78d6; border-radius:0 4px 4px 0; }
+  #live .row em { font-style:normal; text-align:right; color:var(--sub); }
+  #live .facts { color:var(--sub); font-size:12px; line-height:1.55; }
   @media (max-width:640px) {
+    #live { left:8px; right:8px; width:auto; max-height:48%; }
+    body.live #zoom { top:auto; bottom:52px; transform:none; }
     #zoom { right:8px; }
     #top, #bottom { gap:6px; padding-left:8px; padding-right:8px; }
     #bottom { padding-bottom:34px; }
@@ -75,9 +99,12 @@
 <canvas id="c"></canvas>
 
 <div id="top">
-  <div class="card"><div id="score">0</div><div class="sub">delivered · best <span id="best">0</span></div></div>
-  <div class="card"><div id="clock">Loading Bengaluru…</div><div id="phase"></div><div class="bar"><i id="dayBar"></i></div></div>
-  <div class="card btns">
+  <div class="col">
+    <div class="card" id="tabs"><button id="tGame" class="on">🎮 Game</button><button id="tLive">📡 Live</button></div>
+    <div class="card game"><div id="score">0</div><div class="sub">delivered · best <span id="best">0</span></div></div>
+  </div>
+  <div class="card game"><div id="clock">Loading Bengaluru…</div><div id="phase"></div><div class="bar"><i id="dayBar"></i></div></div>
+  <div class="card btns game">
     <button id="bPause" title="Pause (Space)">⏸</button>
     <button id="b1" class="on" title="Normal speed (1)">1×</button>
     <button id="b2" title="Fast (2)">2×</button>
@@ -90,12 +117,13 @@
   <div class="card" id="palette"></div>
   <div class="card" id="inv"></div>
 </div>
+<div class="card liveOnly" id="live"></div>
 <div class="card" id="zoom">
   <button id="bIn" title="Zoom in (+)">＋</button>
   <button id="bOut" title="Zoom out (−)">−</button>
   <button id="bFit" title="Show the whole map (0)">⤢</button>
 </div>
-<div id="attr">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · Census 2011 wards: <a href="https://github.com/suvajit/opendata" target="_blank" rel="noopener">suvajit</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>, adapted)</div>
+<div id="attr">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · Census 2011 wards: <a href="https://github.com/suvajit/opendata" target="_blank" rel="noopener">suvajit</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>, adapted)<span class="liveOnly"> · Live buses: BMTC via <a href="https://api.reclaim.city/docs/" target="_blank" rel="noopener">reclaim.city</a> (unofficial) · Routes: <a href="https://github.com/Vonter/bmtc-gtfs" target="_blank" rel="noopener">bmtc-gtfs</a> (ODbL)</span></div>
 
 <div id="toast"></div>
 <div id="modal" class="hidden"><div class="sheet" id="sheet"></div></div>
@@ -424,42 +452,46 @@ const W2S = (x, y) => [(x - cam.cx) * cam.s + scx(), (y - cam.cy) * cam.s + scy(
 const S2W = (px, py) => [(px - scx()) / cam.s + cam.cx, (py - scy()) / cam.s + cam.cy];
 
 const ZOOM_MAX = 0.8;     // closest zoom, px per metre
+let LIVE = null;          // the Live tab (src/live.js), once it has been opened
+let liveOn = false;       // true while the Live tab is on show; the game stands still
+/** What the camera may look at: the game's open area, or the whole city in the Live tab. */
+const area = () => liveOn ? LIVE.area : S;
 /** Scale at which the whole open area fits on screen. */
-const fitScale = () => Math.min(VW, VH - 150) / (2 * S.reveal * 1.06);
+const fitScale = () => Math.min(VW, VH - 150) / (2 * area().reveal * 1.06);
 /** Aim the camera at the whole open area, or keep the player's own view if they zoomed in. */
 function fitCamera() {
-  if (!S) return;
-  if (S.zoomed) { clampView(); return; }
-  camT.s = fitScale(); camT.cx = S.centre.x; camT.cy = S.centre.y;
+  if (!area()) return;
+  if (area().zoomed) { clampView(); return; }
+  camT.s = fitScale(); camT.cx = area().centre.x; camT.cy = area().centre.y;
 }
 /** Keep a zoomed-in view over the open area. */
 function clampView() {
   camT.s = clamp(camT.s, fitScale(), Math.max(ZOOM_MAX, fitScale()));
-  const r = S.reveal * 1.06, mx = Math.max(0, r - VW / 2 / camT.s), my = Math.max(0, r - (VH - 150) / 2 / camT.s);
-  camT.cx = clamp(camT.cx, S.centre.x - mx, S.centre.x + mx);
-  camT.cy = clamp(camT.cy, S.centre.y - my, S.centre.y + my);
+  const r = area().reveal * 1.06, mx = Math.max(0, r - VW / 2 / camT.s), my = Math.max(0, r - (VH - 150) / 2 / camT.s);
+  camT.cx = clamp(camT.cx, area().centre.x - mx, area().centre.x + mx);
+  camT.cy = clamp(camT.cy, area().centre.y - my, area().centre.y + my);
 }
 /** Zoom by a factor, keeping the map point under screen point (px,py) in place. glide = animate. */
 function zoomAt(factor, px, py, glide = false) {
-  if (!S || S.modal || (drag && drag.kind === 'move')) return;
+  if (!area() || area().modal || (drag && drag.kind === 'move')) return;
   const from = glide ? camT : cam, s1 = Math.min(from.s * factor, Math.max(ZOOM_MAX, fitScale()));
   if (factor < 1 && s1 <= fitScale() * 1.02) { showAll(); return; }
   const dx = px - scx(), dy = py - scy(), wx = dx / from.s + from.cx, wy = dy / from.s + from.cy;
-  S.zoomed = true;
+  area().zoomed = true;
   camT.s = s1; camT.cx = wx - dx / s1; camT.cy = wy - dy / s1;
   clampView();
   if (glide) zoomBack = true; else Object.assign(cam, camT);
 }
 /** Slide the map by a number of screen pixels. Only does something when zoomed in. */
 function panBy(dx, dy) {
-  if (!S.zoomed) return;
+  if (!area().zoomed) return;
   Object.assign(camT, cam);
   camT.cx -= dx / cam.s; camT.cy -= dy / cam.s;
   clampView(); Object.assign(cam, camT);
 }
-function showAll() { if (!S) return; S.zoomed = false; fitCamera(); zoomBack = true; }
+function showAll() { if (!area()) return; area().zoomed = false; fitCamera(); zoomBack = true; }
 function goTo(s) {
-  S.zoomed = true; camT.s = Math.max(camT.s, 0.2); camT.cx = s.x; camT.cy = s.y;
+  area().zoomed = true; camT.s = Math.max(camT.s, 0.2); camT.cx = s.x; camT.cy = s.y;
   clampView(); zoomBack = true;
 }
 function resize() {
@@ -491,7 +523,7 @@ function renderBg() {
   // Zoomed far out, small streets are ~1 px wide: skip drawing them (buses still use them).
   const edges = EDGES.filter(e => inView(e) && (s > 0.07 || e.cls !== LOCAL));
   const zoomW = clamp(s / 0.22, 0.55, 1.25);
-  const reveal = S ? S.revealShown : 0;
+  const reveal = area() ? area().revealShown : 0;
 
   const paint = (vivid) => {
     g.fillStyle = vivid ? '#d3ebc5' : '#dde3d3';
@@ -512,8 +544,8 @@ function renderBg() {
       g.stroke();
     }
   };
-  paint(false);
-  if (S) {
+  if (liveOn) { g.fillStyle = '#f4f1ea'; g.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0); paint(true); } else paint(false);
+  if (S && !liveOn) {
     g.save();
     g.beginPath(); g.arc(S.centreShown.x, S.centreShown.y, reveal, 0, Math.PI * 2); g.clip();
     g.fillStyle = '#f4f1ea'; g.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
@@ -530,10 +562,10 @@ const camWas = { cx: 0, cy: 0, s: 0 };   // camera in the previous frame
 function drawBg() {
   const now = performance.now();
   const drift = !bgCam || Math.abs(cam.s / bgCam.s - 1) > 0.004 ||
-    hyp(cam.cx, cam.cy, bgCam.cx, bgCam.cy) * cam.s > 1.5 || Math.abs((S ? S.revealShown : 0) - bgReveal) * cam.s > 1;
+    hyp(cam.cx, cam.cy, bgCam.cx, bgCam.cy) * cam.s > 1.5 || Math.abs((area() ? area().revealShown : 0) - bgReveal) * cam.s > 1;
   const still = camWas.s === cam.s && camWas.cx === cam.cx && camWas.cy === cam.cy;
   Object.assign(camWas, cam);
-  const settled = still && Math.abs(camT.s / cam.s - 1) < 0.002 && (!S || Math.abs(S.reveal - S.revealShown) * cam.s < 1);
+  const settled = still && Math.abs(camT.s / cam.s - 1) < 0.002 && (!area() || Math.abs(area().reveal - area().revealShown) * cam.s < 1);
   if (drift && (now - lastBg > Math.max(110, 3 * bgCost) || settled || !bgCam)) renderBg();
   const k = cam.s / bgCam.s;
   const ox = dpr * ((bgCam.cx - cam.cx) * cam.s + scx() - k * (scx() + BG_MARGIN));
@@ -868,7 +900,7 @@ function startLine(st, p) {
 cv.addEventListener('contextmenu', e => e.preventDefault());   // a long press must not open a menu
 /** Second finger down: drop whatever one finger had started and pinch instead, unless a line is half drawn. */
 function startPinch() {
-  if (!S || S.modal || (drag && drag.kind === 'line' && drag.added > 0)) return;
+  if (!area() || area().modal || (drag && drag.kind === 'line' && drag.added > 0)) return;
   if (drag) clearTimeout(drag.timer);
   drag = { kind: 'pinch', was: [...fingers.values()].slice(0, 2) };
 }
@@ -894,7 +926,7 @@ function edgePan(dt) {
 }
 
 addEventListener('wheel', e => {
-  if (e.target.closest && e.target.closest('#modal')) return;
+  if (e.target.closest && e.target.closest('#modal, #live')) return;
   e.preventDefault();                               // also stops a trackpad pinch from zooming the whole page
   const dy = e.deltaY * (e.deltaMode ? 16 : 1), p = screenPt(e);
   zoomAt(Math.exp(-(e.ctrlKey ? clamp(dy, -30, 30) * 0.012 : clamp(dy, -80, 80) * 0.0025)), p.x, p.y);
@@ -912,6 +944,10 @@ cv.addEventListener('pointerdown', e => {
   if (e.pointerType === 'touch') {
     fingers.set(e.pointerId, screenPt(e));
     if (fingers.size === 2) { startPinch(); if (drag && drag.kind === 'pinch') cv.setPointerCapture(e.pointerId); return; }
+  }
+  if (liveOn) {
+    if (!drag && !e.button) { const p = screenPt(e); drag = { kind: 'pan', p, p0: p, pid: e.pointerId }; cv.setPointerCapture(e.pointerId); }
+    return;
   }
   if (!S || S.over || S.modal || drag || e.button) return;
   initAudio();
@@ -938,6 +974,7 @@ cv.addEventListener('pointermove', e => {
   if (drag && drag.pid !== undefined && e.pointerId !== drag.pid) return;
   pointer = screenPt(e);
   if (!drag) {
+    if (liveOn) { cv.style.cursor = LIVE.busAt(pointer) ? 'pointer' : ''; return; }
     hoverLine = S && !S.over && !S.modal && e.pointerType === 'mouse' ? grabAt(pointer, true).line : null;
     cv.style.cursor = hoverLine ? 'grab' : '';
     return;
@@ -956,7 +993,10 @@ cv.addEventListener('pointermove', e => {
   if (st) tryAdd(st);
 });
 cv.addEventListener('pointerleave', () => { pointer = null; hoverLine = null; });
-cv.addEventListener('pointerup', e => { fingers.delete(e.pointerId); if (!drag || drag.pid === undefined || drag.pid === e.pointerId) finishDrag(); });
+cv.addEventListener('pointerup', e => {
+  if (liveOn && drag && drag.kind === 'pan' && hyp(drag.p.x, drag.p.y, drag.p0.x, drag.p0.y) <= SLOP) LIVE.pick(drag.p0);
+  fingers.delete(e.pointerId); if (!drag || drag.pid === undefined || drag.pid === e.pointerId) finishDrag();
+});
 cv.addEventListener('pointercancel', e => {
   fingers.delete(e.pointerId);
   if (!drag || (drag.pid !== undefined && drag.pid !== e.pointerId)) return;
@@ -1394,7 +1434,9 @@ function drawFx(dt) {
 
 function draw(dt) {
   if (!DATA) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#ebe7df'; ctx.fillRect(0, 0, cv.width, cv.height); return; }
+  if (liveOn && !LIVE.needsDraw()) return;
   drawBg();
+  if (liveOn) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); LIVE.draw(ctx); return; }
   if (!S) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawLines();
@@ -1407,7 +1449,7 @@ function draw(dt) {
 
 function setText(id, v) { const el = $(id); if (el.textContent !== String(v)) el.textContent = v; }
 function updateHud() {
-  if (!S) return;
+  if (!S || liveOn) return;
   setText('score', S.score);
   setText('best', Math.max(best, S.score));
   const h = hourNow(), hh = Math.floor(h), mm = Math.floor((h - hh) * 6) * 10;
@@ -1469,6 +1511,7 @@ function openStart() {
     </ul>
     <button class="go" data-go="start">Start</button>
     <button class="alt" data-go="shuffle">🎲 Start somewhere else</button>
+    <button class="alt" data-go="live">📡 See Bengaluru's real buses, live</button>
     <div class="keys">Space pause · 1 / 2 speed · + − 0 zoom · M mute · you can draw while paused</div>`);
 }
 
@@ -1501,6 +1544,7 @@ $('modal').addEventListener('click', e => {
   const btn = e.target.closest('button');
   if (!btn) return;
   initAudio();
+  if (btn.dataset.go === 'live') { showTab(true); return; }
   if (btn.dataset.go === 'start') { S.modal = null; hideModal(); }
   if (btn.dataset.go === 'shuffle') { newGame(); openStart(); }
   if (btn.dataset.go === 'again') { hideModal(); newGame(); openStart(); }
@@ -1519,17 +1563,43 @@ $('bIn').onclick = () => zoomStep(1.6);
 $('bOut').onclick = () => zoomStep(1 / 1.6);
 $('bFit').onclick = showAll;
 addEventListener('keydown', e => {
-  if (e.code === 'Space') { e.preventDefault(); togglePause(); }
-  if (e.key === '1') setSpeed(1);
-  if (e.key === '2') setSpeed(2);
-  if (e.key === 'm' || e.key === 'M') toggleMute();
+  if (e.target.closest && e.target.closest('input')) return;   // typing a route number
+  if (!liveOn) {                                    // the game's own keys
+    if (e.code === 'Space') { e.preventDefault(); togglePause(); }
+    if (e.key === '1') setSpeed(1);
+    if (e.key === '2') setSpeed(2);
+    if (e.key === 'm' || e.key === 'M') toggleMute();
+  }
   if (e.metaKey || e.ctrlKey) return;               // leave the browser's own zoom keys alone
   if (e.key === '+' || e.key === '=') zoomStep(1.6);
   if (e.key === '-') zoomStep(1 / 1.6);
-  if (e.key === '0' && !(S && S.modal)) showAll();
+  if (e.key === '0' && area() && !area().modal) showAll();
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden && S && !S.over && !S.modal) S.paused = true; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && S && !liveOn && !S.over && !S.modal) S.paused = true; });
 addEventListener('resize', resize);
+
+// --- Game / Live switch ---
+let gameView = null;      // the game's camera, kept while the Live tab is on show
+let liveLoading = null;
+const loadLive = () => liveLoading ??= new Promise((ok, fail) => {
+  const el = document.createElement('script'); el.src = 'live.js'; el.onload = ok; el.onerror = fail; document.head.append(el);
+});
+/** Switch tabs. The game is not touched: it just gets no time while the Live tab is open. */
+async function showTab(live) {
+  if (live && !DATA) return;
+  if (live && !LIVE) {
+    try { await loadLive(); LIVE = makeLive(); } catch (err) { liveLoading = null; toast("Couldn't load the Live tab"); return; }
+  }
+  if (live === liveOn) return;
+  if (drag) { clearTimeout(drag.timer); if (drag.kind === 'line') finishDrag(); drag = null; }
+  hoverLine = null; cv.style.cursor = '';
+  if (live) { gameView = { ...cam }; liveOn = true; LIVE.open(); fitCamera(); Object.assign(cam, camT); }
+  else { LIVE.close(); liveOn = false; Object.assign(cam, gameView); Object.assign(camT, gameView); fitCamera(); }
+  bgCam = null;
+  document.body.classList.toggle('live', live); $('tLive').classList.toggle('on', live); $('tGame').classList.toggle('on', !live);
+}
+$('tGame').onclick = () => showTab(false);
+$('tLive').onclick = () => showTab(true);
 
 let last = performance.now();
 function frame(now) {
@@ -1549,7 +1619,7 @@ function frame(now) {
     }
     S.revealShown += (S.reveal - S.revealShown) * k;
     S.centreShown.x += (S.centre.x - S.centreShown.x) * k; S.centreShown.y += (S.centre.y - S.centreShown.y) * k;
-    if (!S.paused && !S.modal && !S.over && !carry) {  // time stands still while you carry a stop
+    if (!S.paused && !S.modal && !S.over && !carry && !liveOn) {  // time stands still while you carry a stop
       let left = dt * S.speed;
       while (left > 0 && !S.over && !S.modal) { const st = Math.min(left, 0.025); sim(st); left -= st; }
     }
