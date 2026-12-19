@@ -6,7 +6,7 @@ hospitals, malls, schools, colleges and neighbourhoods. Buses drive the actual
 roads, commuters follow a time-of-day gravity model, and each game starts in a
 random neighbourhood with the map opening up day by day.
 
-The **Live** tab shows where Bengaluru's real BMTC buses are, about 3 minutes
+The **Live** tab shows where Bengaluru's real BMTC buses are, 2 to 3 minutes
 behind, with stats for nerds.
 
 ## Play
