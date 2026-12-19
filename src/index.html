@@ -791,8 +791,9 @@ function capAt(p) {
 /*
  * What a press turns into (drag.kind):
  *   line  - draw a new line, or extend one from its end tab
- *   press - finger is down on a stop: moving starts a new line, holding still starts a move
- *   move  - carry a stop to a road within CFG.moveRadius of its real place
+ *   press - finger is down on a stop, nothing decided yet
+ *   nudge - dragging from a stop: let go within CFG.moveRadius to move it, or reach another stop for a line
+ *   move  - held still first: same move, but zoomed in and with time stopped
  *   pull  - pull a line onto a road (choose that road) or onto a stop (add it, or take it off)
  *   pan   - slide the map (press on empty map)
  *   pinch - two fingers: zoom and slide
@@ -869,14 +870,14 @@ function movePinch() {
 }
 /** Near the screen edge while drawing or pulling a line, slide the map along. */
 function edgePan(dt) {
-  if (!drag || !S.zoomed || (drag.kind !== 'line' && drag.kind !== 'pull') || !drag.p0) return;
+  if (!drag || !S.zoomed || !['line', 'pull', 'nudge'].includes(drag.kind) || !drag.p0) return;
   const { p, p0 } = drag, E = 44;
   if (hyp(p.x, p.y, p0.x, p0.y) < 20) return;
   const push = (v, max) => v < E ? (E - v) / E : v > max - E ? (max - E - v) / E : 0;
   const dx = clamp(push(p.x, VW), -1, 1), dy = clamp(push(p.y, VH), -1, 1);
   if (!dx && !dy) return;
   panBy(dx * 700 * dt, dy * 700 * dt);
-  if (drag.kind === 'pull') aimPull(); else { const st = stopAtScreen(p, 20); if (st) tryAdd(st); }
+  if (drag.kind === 'pull') aimPull(); else if (drag.kind === 'nudge') aimNudge(); else { const st = stopAtScreen(p, 20); if (st) tryAdd(st); }
 }
 
 addEventListener('wheel', e => {
@@ -933,11 +934,9 @@ cv.addEventListener('pointermove', e => {
   if (drag.kind === 'press') {
     if (hyp(pointer.x, pointer.y, drag.p0.x, drag.p0.y) <= SLOP) return;
     clearTimeout(drag.timer);
-    const { st, pid } = drag;
-    drag = startLine(st, pointer);
-    if (!drag) return;
-    drag.pid = pid;
+    drag = { kind: 'nudge', st: drag.st, p: pointer, p0: drag.p0, pid: drag.pid, spot: null };
   }
+  if (drag.kind === 'nudge') { aimNudge(); return; }
   if (drag.kind === 'move') { aimMove(); return; }
   if (drag.kind === 'pull') { aimPull(); return; }
   const st = stopAtScreen(drag.p, 20);
@@ -952,23 +951,38 @@ cv.addEventListener('pointercancel', e => {
 });
 
 // --- Moving a stop ---
+/** Where stop st would land if dropped at world point (x,y): its real place, or a road inside the circle. */
+function spotFor(st, x, y) {
+  const h = st.home, d = hyp(x, y, h.x, h.y), r = CFG.moveRadius;
+  if (d > r) { x = h.x + (x - h.x) * r / d; y = h.y + (y - h.y) * r / d; }
+  const road = d < 20 ? null : nearestRoad(x, y, 2 * r, E => E.cls !== 0, 20, { x: h.x, y: h.y, r });
+  const spot = road || { x: h.x, y: h.y, node: h.node };
+  return { spot, blocked: S.stops.some(o => o !== st && hyp(o.x, o.y, spot.x, spot.y) < CFG.movedGap) };
+}
+/** Dragging from a stop: start a line once another stop is reached, otherwise offer to move the stop. */
+function aimNudge() {
+  const { st, p, p0, pid } = drag, other = stopAtScreen(p, 20);
+  if (other && other !== st) {
+    drag = startLine(st, p);                        // null (with a message) if no line or bus is free
+    if (drag) { drag.pid = pid; drag.p0 = p0; tryAdd(other); }
+    return;
+  }
+  const [x, y] = S2W(p.x, p.y), h = st.home;
+  const inside = hyp(x, y, h.x, h.y) <= CFG.moveRadius * 1.1, far = hyp(...W2S(st.x, st.y), p.x, p.y) > 14;
+  Object.assign(drag, inside && far ? spotFor(st, x, y) : { spot: null, blocked: false });
+}
 function startMove(press) {
   const { st, p } = press, [sx, sy] = W2S(st.x, st.y);
   // at: world point pinned to its screen spot while the view zooms in around it.
   drag = { kind: 'move', st, p, p0: p, pid: press.pid, at: { x: st.x, y: st.y, sx, sy }, spot: null, moved: false };
   beep(500, 0.06, 'sine', 0.04);
 }
-/** Find the spot for a carried stop: its real place, or the nearest road point inside the circle. */
+/** Find the spot for a stop carried after a hold. */
 function aimMove() {
-  const { st, p, p0, at } = drag, h = st.home;
+  const { st, p, p0, at } = drag;
   if (!drag.moved && hyp(p.x, p.y, p0.x, p0.y) < 4) return;
   drag.moved = true;
-  let [x, y] = S2W(at.sx + p.x - p0.x, at.sy + p.y - p0.y);
-  const d = hyp(x, y, h.x, h.y), r = CFG.moveRadius;
-  if (d > r) { x = h.x + (x - h.x) * r / d; y = h.y + (y - h.y) * r / d; }
-  const road = d < 20 ? null : nearestRoad(x, y, 2 * r, E => E.cls !== 0, 20, { x: h.x, y: h.y, r });
-  drag.spot = road || { x: h.x, y: h.y, node: h.node };
-  drag.blocked = S.stops.some(o => o !== st && hyp(o.x, o.y, drag.spot.x, drag.spot.y) < CFG.movedGap);
+  Object.assign(drag, spotFor(st, ...S2W(at.sx + p.x - p0.x, at.sy + p.y - p0.y)));
 }
 function dropMove() {
   const { st, spot, blocked } = drag;
@@ -1106,6 +1120,13 @@ function finishDrag() {
   if (drag && (drag.kind === 'pan' || drag.kind === 'pinch')) { drag = null; cv.style.cursor = ''; return; }
   if (drag && drag.kind === 'press') { clearTimeout(drag.timer); drag = null; return; }
   if (drag && drag.kind === 'move') { dropMove(); drag = null; zoomBack = true; return; }
+  if (drag && drag.kind === 'nudge') {
+    const { st, p, spot } = drag, away = hyp(...W2S(st.x, st.y), p.x, p.y) > 14;
+    if (spot) dropMove();
+    else if (away) toast(CFG.moveRadius * cam.s < 30 ? 'To move a stop, zoom in or hold it first. For a line, drag to another stop.'
+      : 'Stops can only move inside the circle (200 m). For a line, drag to another stop.');
+    drag = null; return;
+  }
   if (drag && drag.kind === 'pull') { dropPull(); drag = null; return; }
   if (drag && drag.isNew && drag.L.stops.length < 2) removeLine(drag.L);
   drag = null;
@@ -1208,9 +1229,26 @@ function drawMove() {
   drawHint(blocked ? 'Too close to another stop' : spot && spot.node === undefined ? 'Move here' : 'Drag to a road', blocked ? '#d93025' : '#1a73e8', hx, hy - r - 20);
 }
 
+/** Dragging from a stop: the circle it can move in, where it would land, and a dashed line to the pointer. */
+function drawNudge() {
+  const { st, p, spot, blocked } = drag, color = freeColor() || '#9aa0a6';
+  const [hx, hy] = W2S(st.home.x, st.home.y), [x0, y0] = W2S(st.x, st.y), r = CFG.moveRadius * cam.s;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2);
+  ctx.fillStyle = `rgba(26,115,232,${spot ? 0.14 : 0.06})`; ctx.fill();
+  ctx.setLineDash([7, 6]); ctx.lineWidth = 2; ctx.strokeStyle = '#1a73e8'; ctx.stroke();
+  if (!spot) {                                      // past the circle: this is becoming a line
+    ctx.setLineDash([10, 9]); ctx.lineCap = 'round'; ctx.strokeStyle = color; ctx.globalAlpha = 0.75; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(p.x, p.y); ctx.stroke();
+  }
+  ctx.restore();
+  if (spot) drawHint(blocked ? 'Too close to another stop' : 'Let go to move the stop here', blocked ? '#d93025' : '#1a73e8', hx, hy - r - 20);
+}
+
 function drawDrag() {
   if (!drag || ['press', 'pan', 'pinch'].includes(drag.kind)) return;
   if (drag.kind === 'move') { drawMove(); return; }
+  if (drag.kind === 'nudge') { drawNudge(); return; }
   if (drag.kind === 'pull') { drawPull(); return; }
   const L = drag.L, from = stop(drag.end === 'end' ? L.stops[L.stops.length - 1] : L.stops[0]);
   const [fx0, fy0] = W2S(from.x, from.y);
@@ -1223,7 +1261,7 @@ function drawDrag() {
 }
 
 /** Where to draw a stop: a carried stop shows at the spot it would land on. */
-const shownAt = s => drag && drag.kind === 'move' && drag.st === s && drag.spot || s;
+const shownAt = s => drag && (drag.kind === 'move' || drag.kind === 'nudge') && drag.st === s && drag.spot || s;
 
 function drawStops() {
   const pulse = (Math.sin(performance.now() / 120) + 1) / 2;
@@ -1410,7 +1448,7 @@ function openStart() {
       <li><b>Drag</b> from a stop through other stops to draw a bus line. Buses follow the real roads.</li>
       <li><b>Drag a line's end tab</b> to extend it. Finish on the first stop to make a loop.</li>
       <li><b>Pull the middle of a line</b> onto a stop to add it (or take it off), or onto a road to use that road. Tap the white dot to undo a road.</li>
-      <li><b>Hold a stop</b>, then drag it up to 200 m to a nearby road.</li>
+      <li><b>Drag a stop a little and let go</b> to move it to a road up to 200 m away. Hold it first to zoom in.</li>
       <li><b>Scroll or pinch</b> to zoom. Drag the empty map to move around.</li>
       <li>Dots are commuters, coloured by where they're headed. Mornings go to offices, schools and colleges; evenings go home.</li>
       <li>Each morning the city opens up further and you get a free bus: add it to a line with ＋.</li>

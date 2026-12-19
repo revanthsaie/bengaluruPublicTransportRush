@@ -62,3 +62,10 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 **Next steps:**
 1. Play 2–3 rounds and try zooming, pulling lines and moving stops.
 2. Pick one BACKLOG item for v0.4 from those notes.
+
+### First playtest (v0.3.1, same day)
+**Found:** stops couldn't be moved by dragging, because the hold step was hidden. Fixed on `fix/move-stop-drag`, not merged.
+
+**Next steps:**
+1. Carry on with the playtest and collect notes.
+2. Merge and tag v0.3.1 once the fix feels right.

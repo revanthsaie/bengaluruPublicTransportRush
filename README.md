@@ -36,7 +36,7 @@ Also downloads the ward population file once into `data_raw/` (git-ignored).
 - **Drag** from a stop through other stops to draw a line. Each line comes with one bus.
 - **Drag a line's end tab** to extend it. Drag back to undo. Finish on the first stop to make a loop.
 - **Pull the middle of a line** onto a stop to add it (or take it off), or onto a road to make buses use that road. Click the white dot to undo a road.
-- **Hold a stop**, then drag it up to 200 m to a nearby road.
+- **Drag a stop a little and let go** inside the circle to move it to a road up to 200 m away. Hold it first to zoom in.
 - **Scroll or pinch** to zoom (or use + − 0), and drag the empty map to move around. Red arrows point to overcrowded stops off screen; tap one to go there.
 - Dots are commuters, coloured by where they're headed (🏠 🏢 🛍️ 🏫 🎓 🏥). Mornings go to work and study, evenings go home. They change buses where lines meet.
 - Each new day the map grows, you get a free bus, and you pick one upgrade: new line, extra bus, or bigger buses.

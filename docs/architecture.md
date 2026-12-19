@@ -64,8 +64,10 @@ flowchart TD
     D[press] --> Q{what is under it?}
     Q -->|end tab| E[line: extend]
     Q -->|stop| P{move or hold?}
-    P -->|moves first| N[line: draw a new one]
-    P -->|held 0.35 s| M[move: carry the stop]
+    P -->|moves first| G[nudge]
+    G -->|reaches another stop| N[line: draw a new one]
+    G -->|let go inside the 200 m circle| M2[stop moves there]
+    P -->|held 0.35 s| M[move: same, zoomed in, time stopped]
     Q -->|middle of a line| U[pull]
     U -->|drop on a road| R[use that road]
     U -->|drop on a new stop| A[add it here]

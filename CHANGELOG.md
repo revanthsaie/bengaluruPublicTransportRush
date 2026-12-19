@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.1 — unreleased
+### Fixed
+- Moving a stop needed a hidden "hold still first" step. Now just drag a stop and let go inside its 200 m circle; holding first still works and zooms in
+- Stops can be moved even when no line or bus is free
+- Letting go where nothing can happen now says why
+
 ## v0.3.0 — 2026-12-19
 ### Added
 - Pull the middle of a line onto a stop to add it, or onto a stop already on the line to take it off
