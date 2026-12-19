@@ -42,7 +42,7 @@
   #toast.show { opacity:.92; transform:translateX(-50%); }
   #modal { position:fixed; inset:0; background:rgba(30,30,30,.25); display:flex; align-items:center; justify-content:center; }
   #modal.hidden { display:none; }
-  .sheet { background:#fff; border-radius:20px; padding:24px 26px; max-width:480px; width:calc(100% - 32px);
+  .sheet { background:#fff; border-radius:20px; padding:24px 26px; max-width:480px; width:calc(100% - 32px); max-height:calc(100% - 24px); overflow-y:auto;
     box-shadow:0 10px 40px rgba(0,0,0,.25); }
   .sheet h1 { margin:0 0 4px; font-size:25px; }
   .sheet h2 { margin:0 0 4px; font-size:21px; }
@@ -125,6 +125,9 @@ const CFG = {
   busSpeed: 430,         // metres per game second
   dwellBase: 0.3, dwellPer: 0.12,
   minStopGap: 330,       // metres between any two stops
+  moveRadius: 200,       // how far (m) the player may move a stop from its real place
+  movedGap: 150,         // a moved stop must stay this far (m) from other stops
+  maxVias: 6,            // chosen roads per stretch between two stops
   revealStart: 1700, revealPerDay: 950, revealMax: 16000,
   maxStops: 60,
   // Difficulty curve: seconds between new stops, commuter demand, and free buses per day.
@@ -183,7 +186,7 @@ function prepCity(d) {
   const people = d.places.filter(p => p[1] === HOME).map(p => p[4]).sort((a, b) => a - b);
   TYPICAL_PEOPLE = people[people.length >> 1];
   const flat = d.roads.nodes, n = flat.length / 2;
-  NX = new Float64Array(n); NY = new Float64Array(n);
+  NX = new Array(n); NY = new Array(n);   // plain arrays: moving a stop can add a node
   BOUNDS = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   for (let i = 0; i < n; i++) {
     NX[i] = flat[2 * i]; NY[i] = flat[2 * i + 1];
@@ -234,9 +237,12 @@ class Heap {
   }
 }
 
-/** A* over the road graph. Returns [[fromNode, edgeIdx], ...] from s to t, or null. */
-function routeNodes(s, t) {
-  if (s === t) return [];
+/**
+ * A* over the road graph, never using the edges ban1/ban2 (so a bus doesn't U-turn on a chosen road).
+ * Returns { steps: [[fromNode, edgeIdx], ...], cost } from s to t, or null.
+ */
+function routeNodes(s, t, ban1 = -1, ban2 = -1) {
+  if (s === t) return { steps: [], cost: 0 };
   const g = new Map([[s, 0]]), prev = new Map(), heap = new Heap();
   heap.push(0, s);
   while (heap.size) {
@@ -244,6 +250,7 @@ function routeNodes(s, t) {
     if (u === t) break;
     const gu = g.get(u), A = ADJ[u];
     for (let k = 0; k < A.length; k += 3) {
+      if (A[k + 1] === ban1 || A[k + 1] === ban2) continue;
       const v = A[k], nd = gu + A[k + 2];
       if (nd < (g.get(v) ?? Infinity)) {
         g.set(v, nd); prev.set(v, [u, A[k + 1]]);
@@ -254,16 +261,50 @@ function routeNodes(s, t) {
   if (!prev.has(t)) return null;
   const steps = [];
   for (let v = t; v !== s;) { const [u, e] = prev.get(v); steps.push([u, e]); v = u; }
-  return steps.reverse();
+  return { steps: steps.reverse(), cost: g.get(t) };
 }
 
+/**
+ * Cheapest route from node s to node t that drives along each chosen road (edge) in order.
+ * Each chosen road can be driven in either direction, so keep the best route per direction.
+ */
+function routeVia(s, t, vias) {
+  let states = [{ node: s, cost: 0, steps: [], edge: -1 }];
+  const go = (from, to, ban) => {
+    let top = null;
+    for (const st of from) {
+      const r = routeNodes(st.node, to, st.edge, ban) || routeNodes(st.node, to);   // dead end: allow the U-turn
+      if (r && (!top || st.cost + r.cost < top.cost)) top = { cost: st.cost + r.cost, steps: st.steps.concat(r.steps) };
+    }
+    return top;
+  };
+  for (const { e } of vias) {
+    const { a, b, len } = EDGES[e], next = [];
+    for (const [enter, leave] of [[a, b], [b, a]]) {
+      const r = go(states, enter, e);
+      if (r) next.push({ node: leave, cost: r.cost + len, steps: r.steps.concat([[enter, e]]), edge: e });
+    }
+    if (!next.length) return null;
+    states = next;
+  }
+  const end = go(states, t, -1);
+  return end && end.steps;
+}
+
+const makePath = pts => {
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hyp(pts[i][0], pts[i][1], pts[i - 1][0], pts[i - 1][1]));
+  return { pts, cum, len: cum[cum.length - 1] || 1 };
+};
+
 const pathCache = new Map();
-/** Road path between two stops as a polyline with cumulative lengths (metres). */
-function pathBetween(A, B) {
-  const key = A.id + '>' + B.id;
+const spotKey = s => `${s.x},${s.y},${s.node}`;
+/** Road path between two stops, along any chosen roads, as a polyline with cumulative lengths (metres). */
+function pathBetween(A, B, vias = []) {
+  const ve = vias.map(v => v.e), key = `${spotKey(A)}>${spotKey(B)}|${ve}`;
   if (pathCache.has(key)) return pathCache.get(key);
   const pts = [[A.x, A.y]];
-  const steps = routeNodes(A.node, B.node);
+  const steps = routeVia(A.node, B.node, vias);
   if (steps) {
     pts.push([NX[A.node], NY[A.node]]);
     for (const [from, ei] of steps) {
@@ -272,16 +313,83 @@ function pathBetween(A, B) {
     }
   }
   pts.push([B.x, B.y]);
-  const clean = pts.filter((p, i) => i === 0 || p[0] !== pts[i - 1][0] || p[1] !== pts[i - 1][1]);
-  const cum = [0];
-  for (let i = 1; i < clean.length; i++) cum.push(cum[i - 1] + hyp(clean[i][0], clean[i][1], clean[i - 1][0], clean[i - 1][1]));
-  const path = { pts: clean, cum, len: cum[cum.length - 1] || 1 };
+  const path = makePath(pts.filter((p, i) => i === 0 || p[0] !== pts[i - 1][0] || p[1] !== pts[i - 1][1]));
   pathCache.set(key, path);
-  const rev = clean.slice().reverse(), rcum = [0];
-  for (let i = 1; i < rev.length; i++) rcum.push(rcum[i - 1] + hyp(rev[i][0], rev[i][1], rev[i - 1][0], rev[i - 1][1]));
-  pathCache.set(B.id + '>' + A.id, { pts: rev, cum: rcum, len: path.len });
+  pathCache.set(`${spotKey(B)}>${spotKey(A)}|${ve.reverse()}`, makePath(path.pts.slice().reverse()));
   return path;
 }
+/** Nearest point on segment (x0,y0)-(x1,y1) to (x,y), as a 0..1 fraction. */
+function nearestT(x, y, x0, y0, x1, y1) {
+  const dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy;
+  return l2 ? clamp(((x - x0) * dx + (y - y0) * dy) / l2, 0, 1) : 0;
+}
+/** Nearest point on a path: how far along it (d) and how far away (gap). */
+function project(path, x, y) {
+  let d = 0, gap = Infinity;
+  for (let i = 1; i < path.pts.length; i++) {
+    const [x0, y0] = path.pts[i - 1], [x1, y1] = path.pts[i], t = nearestT(x, y, x0, y0, x1, y1);
+    const g = hyp(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, x, y);
+    if (g < gap) { gap = g; d = path.cum[i - 1] + (path.cum[i] - path.cum[i - 1]) * t; }
+  }
+  return { d, gap };
+}
+
+/**
+ * Nearest road point to (x,y) within maxD metres, or null. ok(edge) filters roads. Small streets
+ * count as `localPenalty` metres further away, so main roads win close calls. With `circle`
+ * {x,y,r}, only the part of each road inside that circle is used.
+ */
+function nearestRoad(x, y, maxD, ok, localPenalty = 0, circle = null) {
+  let top = null, bestD = maxD;
+  EDGES.forEach((E, e) => {
+    if (E.x0 > x + maxD || E.x1 < x - maxD || E.y0 > y + maxD || E.y1 < y - maxD || !ok(E)) return;
+    const c = E.coords, extra = E.cls === LOCAL ? localPenalty : 0;
+    for (let q = 0; q + 3 < c.length; q += 2) {
+      const x0 = c[q], y0 = c[q + 1], dx = c[q + 2] - x0, dy = c[q + 3] - y0;
+      let t = nearestT(x, y, x0, y0, c[q + 2], c[q + 3]);
+      if (circle) {                                   // clip to the part of the segment inside the circle
+        const a = dx * dx + dy * dy, fx = x0 - circle.x, fy = y0 - circle.y;
+        if (!a) continue;
+        const b = fx * dx + fy * dy, disc = b * b - a * (fx * fx + fy * fy - circle.r * circle.r);
+        if (disc < 0) continue;
+        const lo = Math.max(0, (-b - Math.sqrt(disc)) / a), hi = Math.min(1, (-b + Math.sqrt(disc)) / a);
+        if (lo > hi) continue;
+        t = clamp(t, lo, hi);
+      }
+      const px = x0 + dx * t, py = y0 + dy * t, d = hyp(px, py, x, y) + extra;
+      if (d < bestD) { bestD = d; top = { e, q, x: px, y: py }; }
+    }
+  });
+  return top;
+}
+
+/** Make sure there is a road node at this point of a road, splitting the edge if needed. Returns the node. */
+function nodeAt({ e, q, x, y }) {
+  const E = EDGES[e];
+  for (const n of [E.a, E.b]) if (hyp(NX[n], NY[n], x, y) < 3) return n;
+  const n = NX.length, ei2 = EDGES.length, c = E.coords;
+  NX.push(x); NY.push(y); ADJ.push([]);
+  const c1 = c.slice(0, q + 2).concat(x, y), c2 = [x, y].concat(c.slice(q + 2));
+  const run = k => { let l = 0; for (let i = 2; i < k.length; i += 2) l += hyp(k[i], k[i + 1], k[i - 2], k[i - 1]); return l; };
+  const half = (a, b, coords, len) => {
+    const xs = coords.filter((_, i) => i % 2 === 0), ys = coords.filter((_, i) => i % 2);
+    return { a, b, len, cls: E.cls, coords, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  };
+  const r1 = run(c1), share = r1 / (r1 + run(c2));
+  const triple = (node, to) => { const A = ADJ[node]; for (let k = 0; k < A.length; k += 3) if (A[k + 1] === e && A[k] === to) return k; return -1; };
+  const ka = triple(E.a, E.b), cost = ADJ[E.a][ka + 2];
+  ADJ[E.a].splice(ka, 3, n, e, cost * share);
+  ADJ[E.b].splice(triple(E.b, E.a), 3, n, ei2, cost * (1 - share));
+  ADJ[n].push(E.a, e, cost * share, E.b, ei2, cost * (1 - share));
+  EDGES[e] = half(E.a, n, c1, E.len * share);
+  EDGES.push(half(n, E.b, c2, E.len * (1 - share)));
+  // Chosen roads on the split edge keep the half their handle sits on.
+  const gap = (i, v) => project({ pts: pairs(EDGES[i].coords), cum: pairs(EDGES[i].coords).map(() => 0) }, v.x, v.y).gap;
+  if (S) for (const L of S.lines) for (const vias of L.via.values()) for (const v of vias) if (v.e === e && gap(ei2, v) < gap(e, v)) v.e = ei2;
+  return n;
+}
+const pairs = flat => { const out = []; for (let k = 0; k < flat.length; k += 2) out.push([flat[k], flat[k + 1]]); return out; };
+
 /** Point and heading at distance d along a path. */
 function pointAt(path, d) {
   const { pts, cum } = path;
@@ -300,6 +408,8 @@ let bg = null, bgCam = null, bgReveal = 0, lastBg = 0;
 
 const scx = () => VW / 2, scy = () => VH / 2 + 8;
 const W2S = (x, y) => [(x - cam.cx) * cam.s + scx(), (y - cam.cy) * cam.s + scy()];
+
+const S2W = (px, py) => [(px - scx()) / cam.s + cam.cx, (py - scy()) / cam.s + cam.cy];
 
 function fitCamera() {
   if (!S) return;
@@ -386,6 +496,8 @@ function drawBg() {
 // ---------- 4. Game state ----------
 let S = null, drag = null, fx = [];
 let pointer = null;       // last pointer position over the map, for name labels
+let hoverLine = null;     // line under the mouse, to show it can be pulled
+let zoomBack = false;     // after moving a stop, glide back out quickly
 let best = +(localStorage.getItem(BEST_KEY) || 0);
 /** Centre of the open area: the start point, nudged inwards so it never shows land beyond the map data. */
 function openCentre(hub, r) {
@@ -438,7 +550,7 @@ function spawnStop(forceType, quiet) {
   if (!p) return null;
   p.used = true;
   const s = { id: S.nextId++, name: p.name, type: p.type, x: p.x, y: p.y, people: p.people,
-    node: p.node, q: [], over: 0, born: quiet ? -1 : S.t };
+    node: p.node, home: { x: p.x, y: p.y, node: p.node }, q: [], over: 0, born: quiet ? -1 : S.t };
   S.stops.push(s); S.stopMap.set(s.id, s);
   computeRouting(); S.paletteDirty = true;
   if (!quiet) beep(520, 0.12, 'triangle', 0.05);
@@ -474,6 +586,18 @@ function forEachSeg(L, cb) {
   for (let k = 0; k < n - 1; k++) cb(L.stops[k], L.stops[k + 1], k);
   if (L.loop && n > 2) cb(L.stops[n - 1], L.stops[0], n - 1);
 }
+
+/*
+ * Chosen roads: L.via maps a pair of neighbouring stops to the roads (edges) the player pulled the
+ * line onto, each { e, x, y } with (x,y) = where its handle sits. Stored from lower to higher stop id.
+ */
+const pairKey = (a, b) => a < b ? `${a}-${b}` : `${b}-${a}`;
+const getVias = (L, a, b) => { const v = L.via.get(pairKey(a, b)) || []; return a < b ? v : v.slice().reverse(); };
+function setVias(L, a, b, vias) {
+  if (vias.length) L.via.set(pairKey(a, b), a < b ? vias : vias.slice().reverse()); else L.via.delete(pairKey(a, b));
+}
+/** The road path line L drives from stop a to its neighbour b. */
+const segPath = (L, a, b) => pathBetween(stop(a), stop(b), getVias(L, a, b));
 
 /** BFS hop distance from every stop to the nearest stop of each type, over the bus network. */
 function computeRouting() {
@@ -548,7 +672,7 @@ function deliver(s) {
 function updateBus(L, b, dt) {
   if (b.dwell > 0) { b.dwell -= dt; return; }
   const A = stop(L.stops[b.i]), B = stop(L.stops[b.j]);
-  const path = pathBetween(A, B);
+  const path = segPath(L, A.id, B.id);
   b.p += CFG.busSpeed * dt;
   if (b.p >= path.len) {
     b.p = 0; b.i = b.j;
@@ -615,30 +739,236 @@ function capAt(p) {
   return found;
 }
 
-cv.addEventListener('pointerdown', e => {
-  if (!S || S.over || S.modal) return;
-  initAudio();
-  const p = screenPt(e), cap = capAt(p), st = stopAtScreen(p);
-  if (cap && (!st || cap.d < hyp(...W2S(st.x, st.y), p.x, p.y))) {
-    drag = { L: cap.L, end: cap.end, p, added: 0, isNew: false };
-  } else if (st) {
-    const color = freeColor();
-    if (!color) { toast('All your lines are in use. Delete one, or unlock more tomorrow.'); return; }
-    if (S.busesFree <= 0) { toast('No spare bus for a new line.'); return; }
-    drag = { L: { id: S.nextLineId++, color, stops: [st.id], loop: false, buses: [] }, end: 'end', p, added: 0, isNew: true };
+/*
+ * One pointer, four gestures (drag.kind):
+ *   line  - draw a new line, or extend one from its end tab
+ *   press - finger is down on a stop: moving starts a new line, holding still starts a move
+ *   move  - carry a stop to a road within CFG.moveRadius of its real place
+ *   pull  - pull a line onto a road (choose that road) or onto a stop (add it, or take it off)
+ */
+const HOLD_MS = 350, SLOP = 6;
+
+/** The line under a screen point: stretch a-b, distance along it, and the chosen-road handle if on one. */
+function lineAt(p, tol) {
+  let top = null, gap = tol;
+  for (const L of S.lines) {
+    const off = lineOffset(L);
+    forEachSeg(L, (a, b) => {
+      const path = segPath(L, a, b), pts = offsetPts(path.pts.map(([x, y]) => W2S(x, y)), off);
+      for (let i = 1; i < pts.length; i++) {
+        const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], t = nearestT(p.x, p.y, x0, y0, x1, y1);
+        const x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t, g = hyp(x, y, p.x, p.y);
+        if (g < gap) { gap = g; top = { L, a, b, d: path.cum[i - 1] + (path.cum[i] - path.cum[i - 1]) * t, x, y, handle: -1 }; }
+      }
+    });
   }
-  if (drag) cv.setPointerCapture(e.pointerId);
+  let hg = tol + 2;
+  for (const L of S.lines) for (const h of handlesOf(L)) {
+    const g = hyp(h.x, h.y, p.x, p.y);
+    if (g < hg) { hg = g; top = { L, a: h.a, b: h.b, d: h.d, x: h.x, y: h.y, handle: h.k }; }
+  }
+  return top;
+}
+/** Screen position, on the drawn (side-shifted) line, of distance d along a path. */
+function onLine(L, path, d) {
+  const pt = pointAt(path, d), [x, y] = W2S(pt.x, pt.y), off = lineOffset(L);
+  return { x: x - Math.sin(pt.a) * off, y: y + Math.cos(pt.a) * off };
+}
+/** Screen positions of a line's chosen-road handles. */
+function handlesOf(L) {
+  const out = [];
+  if (L.via.size) forEachSeg(L, (a, b) => getVias(L, a, b).forEach((v, k) => {
+    const path = segPath(L, a, b), { d } = project(path, v.x, v.y);
+    out.push({ a, b, k, d, ...onLine(L, path, d) });
+  }));
+  return out;
+}
+
+/** What a press at p would grab: an end tab, a stop, or a line. Just outside a stop's icon, a line wins. */
+function grabAt(p, mouse) {
+  const st = stopAtScreen(p), gap = st ? hyp(...W2S(st.x, st.y), p.x, p.y) : Infinity, cap = capAt(p);
+  if (cap && cap.d < gap) return { cap };
+  if (st && gap <= 16) return { st };
+  const line = lineAt(p, st ? 6 : mouse ? 11 : 18);
+  return line ? { line } : st ? { st } : {};
+}
+
+function startLine(st, p) {
+  const color = freeColor();
+  if (!color) { toast('All your lines are in use. Delete one, or unlock more tomorrow.'); return null; }
+  if (S.busesFree <= 0) { toast('No spare bus for a new line.'); return null; }
+  return { kind: 'line', L: { id: S.nextLineId++, color, stops: [st.id], loop: false, buses: [], via: new Map() }, end: 'end', p, added: 0, isNew: true };
+}
+
+cv.addEventListener('contextmenu', e => e.preventDefault());   // a long press must not open a menu
+cv.addEventListener('pointerdown', e => {
+  if (!S || S.over || S.modal || drag || e.button) return;
+  initAudio();
+  hoverLine = null;
+  const p = screenPt(e), { cap, st, line } = grabAt(p, e.pointerType === 'mouse');
+  if (cap) {
+    drag = { kind: 'line', L: cap.L, end: cap.end, p, added: 0, isNew: false };
+  } else if (st) {
+    const press = drag = { kind: 'press', st, p, p0: p };
+    press.timer = setTimeout(() => { if (drag === press) startMove(press); }, HOLD_MS);
+  } else if (line) {
+    drag = { kind: 'pull', ...line, p, p0: p, moved: false, plan: null };
+  }
+  if (drag) { drag.pid = e.pointerId; cv.setPointerCapture(e.pointerId); }
 });
 cv.addEventListener('pointermove', e => {
+  if (drag && drag.pid !== undefined && e.pointerId !== drag.pid) return;
   pointer = screenPt(e);
-  if (!drag) return;
+  if (!drag) {
+    hoverLine = S && !S.over && !S.modal && e.pointerType === 'mouse' ? grabAt(pointer, true).line : null;
+    cv.style.cursor = hoverLine ? 'grab' : '';
+    return;
+  }
   drag.p = pointer;
+  if (drag.kind === 'press') {
+    if (hyp(pointer.x, pointer.y, drag.p0.x, drag.p0.y) <= SLOP) return;
+    clearTimeout(drag.timer);
+    const { st, pid } = drag;
+    drag = startLine(st, pointer);
+    if (!drag) return;
+    drag.pid = pid;
+  }
+  if (drag.kind === 'move') { aimMove(); return; }
+  if (drag.kind === 'pull') { aimPull(); return; }
   const st = stopAtScreen(drag.p, 20);
   if (st) tryAdd(st);
 });
-cv.addEventListener('pointerleave', () => { pointer = null; });
-cv.addEventListener('pointerup', finishDrag);
-cv.addEventListener('pointercancel', finishDrag);
+cv.addEventListener('pointerleave', () => { pointer = null; hoverLine = null; });
+cv.addEventListener('pointerup', e => { if (!drag || drag.pid === undefined || drag.pid === e.pointerId) finishDrag(); });
+cv.addEventListener('pointercancel', e => {
+  if (!drag || (drag.pid !== undefined && drag.pid !== e.pointerId)) return;
+  if (drag.kind === 'line') finishDrag(); else { clearTimeout(drag.timer); drag = null; fitCamera(); }
+});
+
+// --- Moving a stop ---
+function startMove(press) {
+  const { st, p } = press, [sx, sy] = W2S(st.x, st.y);
+  // at: world point pinned to its screen spot while the view zooms in around it.
+  drag = { kind: 'move', st, p, p0: p, pid: press.pid, at: { x: st.x, y: st.y, sx, sy }, spot: null, moved: false };
+  beep(500, 0.06, 'sine', 0.04);
+}
+/** Find the spot for a carried stop: its real place, or the nearest road point inside the circle. */
+function aimMove() {
+  const { st, p, p0, at } = drag, h = st.home;
+  if (!drag.moved && hyp(p.x, p.y, p0.x, p0.y) < 4) return;
+  drag.moved = true;
+  let [x, y] = S2W(at.sx + p.x - p0.x, at.sy + p.y - p0.y);
+  const d = hyp(x, y, h.x, h.y), r = CFG.moveRadius;
+  if (d > r) { x = h.x + (x - h.x) * r / d; y = h.y + (y - h.y) * r / d; }
+  const road = d < 20 ? null : nearestRoad(x, y, 2 * r, E => E.cls !== 0, 20, { x: h.x, y: h.y, r });
+  drag.spot = road || { x: h.x, y: h.y, node: h.node };
+  drag.blocked = S.stops.some(o => o !== st && hyp(o.x, o.y, drag.spot.x, drag.spot.y) < CFG.movedGap);
+}
+function dropMove() {
+  const { st, spot, blocked } = drag;
+  if (!spot) return;
+  if (blocked) { toast('Too close to another stop.'); return; }
+  keepBuses(() => { st.node = spot.node ?? nodeAt(spot); st.x = spot.x; st.y = spot.y; });
+  beep(660, 0.08, 'triangle', 0.05);
+}
+
+// --- Pulling a line ---
+/** Work out what dropping the pulled line here would do: use a road, add a stop, or take one off. */
+function aimPull() {
+  const g = drag, { L, a, b, p } = g;
+  if (!g.moved && hyp(p.x, p.y, g.p0.x, g.p0.y) <= SLOP) return;
+  g.moved = true;
+  const vias = getVias(L, a, b), st = stopAtScreen(p, 20);
+  // Chosen roads before and after the spot being pulled keep their order.
+  const before = [], after = [];
+  vias.forEach((v, k) => {
+    if (k === g.handle) return;
+    const first = g.handle >= 0 ? k < g.handle : project(segPath(L, a, b), v.x, v.y).d < g.d;
+    (first ? before : after).push(v);
+  });
+  if (st) {
+    if (g.plan && g.plan.st === st) return;
+    if (L.stops.includes(st.id)) {
+      g.plan = L.stops.length > 2 ? { act: 'off', st } : null;
+    } else {
+      g.plan = { act: 'add', st, before, after,
+        pts: [...pathBetween(stop(a), st, before).pts, ...pathBetween(st, stop(b), after).pts] };
+    }
+    return;
+  }
+  const [x, y] = S2W(p.x, p.y);
+  // Only roads you can see, and no dead ends.
+  const road = before.length + after.length >= CFG.maxVias ? null : nearestRoad(x, y, 28 / cam.s,
+    E => (cam.s > 0.07 || E.cls !== LOCAL) && E.a !== E.b && ADJ[E.a].length > 3 && ADJ[E.b].length > 3, 4 / cam.s);
+  if (!road) { g.plan = null; return; }
+  const via = { e: road.e, x: road.x, y: road.y };
+  if (g.plan && g.plan.act === 'road' && g.plan.via.e === via.e) { Object.assign(g.plan.via, via); return; }
+  const list = [...before, via, ...after];
+  const path = pathBetween(stop(a), stop(b), list);
+  g.plan = { act: 'road', via, list, path, pts: path.pts };
+}
+function dropPull() {
+  const { L, a, b, handle, moved, plan } = drag;
+  if (!S.lines.includes(L)) return;
+  if (!moved) {                                     // a click on a handle forgets that chosen road
+    if (handle < 0) { toast('Pull the line onto a road or a stop.'); return; }
+    keepBuses(() => setVias(L, a, b, getVias(L, a, b).filter((_, k) => k !== handle)));
+    beep(400, 0.06, 'sine', 0.04);
+    return;
+  }
+  if (!plan) return;
+  if (plan.act === 'road') keepBuses(() => setVias(L, a, b, plan.list));
+  if (plan.act === 'add') insertStop(L, a, b, plan);
+  if (plan.act === 'off') takeOff(L, plan.st.id);
+  beep(plan.act === 'off' ? 400 : 720, 0.08, 'triangle', 0.05);
+}
+
+/** Where a bus is right now, in metres. */
+const busPos = (L, b) => pointAt(segPath(L, L.stops[b.i], L.stops[b.j]), b.p);
+/** Run a change to roads or stop positions without making driving buses jump. */
+function keepBuses(change) {
+  const was = S.lines.flatMap(L => L.buses.map(b => ({ L, b, path: segPath(L, L.stops[b.i], L.stops[b.j]), at: busPos(L, b) })));
+  change();
+  for (const { L, b, path, at } of was) {
+    const now = segPath(L, L.stops[b.i], L.stops[b.j]);
+    if (now !== path && b.p > 0) b.p = project(now, at.x, at.y).d;
+  }
+}
+/** Put stop st between neighbours a and b of a line. */
+function insertStop(L, a, b, { st, before, after }) {
+  const k = L.stops.indexOf(a) + 1, n = L.stops.length;   // k === n when a-b closes a loop
+  const was = L.buses.map(bus => ({ bus, at: busPos(L, bus), from: L.stops[bus.i], to: L.stops[bus.j] }));
+  setVias(L, a, b, []);
+  L.stops.splice(k, 0, st.id);
+  setVias(L, a, st.id, before); setVias(L, st.id, b, after);
+  for (const { bus, at, from, to } of was) {
+    const split = (from === a && to === b) || (from === b && to === a);
+    if (split && bus.p > 0) {                        // on the changed stretch: join the nearer half
+      const h1 = project(segPath(L, from, st.id), at.x, at.y), h2 = project(segPath(L, st.id, to), at.x, at.y);
+      if (h2.gap < h1.gap) { bus.i = k; bus.j = L.stops.indexOf(to); bus.p = h2.d; }
+      else { bus.i = L.stops.indexOf(from); bus.j = k; bus.p = h1.d; }
+    } else { bus.i = L.stops.indexOf(from); bus.j = split ? k : L.stops.indexOf(to); }
+  }
+  changed();
+}
+/** Take one stop off a line and join its neighbours. */
+function takeOff(L, id) {
+  const was = L.buses.map(bus => ({ bus, at: busPos(L, bus), from: L.stops[bus.i], to: L.stops[bus.j] }));
+  const k = L.stops.indexOf(id), n = L.stops.length;
+  const around = d => L.loop ? L.stops[(k + d + n) % n] : L.stops[k + d];
+  const prev = around(-1), next = around(1);
+  L.stops.splice(k, 1);
+  if (L.stops.length < 3) L.loop = false;
+  for (const [key] of L.via) if (key.split('-').includes(String(id))) L.via.delete(key);
+  for (const { bus, at, from, to } of was) {
+    // A bus that was leaving or heading for the removed stop carries on from its other neighbour.
+    const start = from !== id ? from : (to === next ? prev : next) ?? to;
+    bus.i = L.stops.indexOf(start);
+    advance(L, bus);
+    if (from === id || to === id) bus.p = bus.p > 0 || from === id ? project(segPath(L, L.stops[bus.i], L.stops[bus.j]), at.x, at.y).d : 0;
+  }
+  changed();
+}
 
 /** While dragging, the pointer reached stop st: extend, undo, or close a loop. */
 function tryAdd(st) {
@@ -647,6 +977,7 @@ function tryAdd(st) {
   if (st.id === endId) return;
   const prevId = n >= 2 ? (atEnd ? ids[n - 2] : ids[1]) : null;
   if (st.id === prevId && drag.added > 0) {
+    setVias(L, endId, prevId, []);
     if (atEnd) ids.pop(); else { ids.shift(); L.buses.forEach(b => { b.i--; b.j--; }); }
     drag.added--;
     if (ids.length < 2) removeLine(L); else L.buses.forEach(b => normalizeBus(L, b));
@@ -656,18 +987,19 @@ function tryAdd(st) {
   const otherEnd = atEnd ? ids[0] : ids[n - 1];
   if (st.id === otherEnd && n >= 3) {
     L.loop = true; L.buses.forEach(b => normalizeBus(L, b));
-    pathBetween(stop(endId), st);
     changed(); beep(880, 0.12, 'triangle', 0.05); drag = null;
     return;
   }
   if (ids.includes(st.id)) return;
-  pathBetween(stop(endId), st);        // route along real roads (cached)
   if (atEnd) ids.push(st.id); else { ids.unshift(st.id); L.buses.forEach(b => { b.i++; b.j++; }); }
   drag.added++;
   if (drag.isNew && !S.lines.includes(L) && ids.length >= 2) { S.lines.push(L); S.busesFree--; addBus(L, 0); }
   changed(); beep(600 + ids.length * 30, 0.06, 'sine', 0.04);
 }
 function finishDrag() {
+  if (drag && drag.kind === 'press') { clearTimeout(drag.timer); drag = null; return; }
+  if (drag && drag.kind === 'move') { dropMove(); drag = null; zoomBack = true; return; }
+  if (drag && drag.kind === 'pull') { dropPull(); drag = null; return; }
   if (drag && drag.isNew && drag.L.stops.length < 2) removeLine(drag.L);
   drag = null;
 }
@@ -711,8 +1043,11 @@ function offsetPts(pts, d) {
 function drawLines() {
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const screen = S.lines.map(L => {
-    const segs = [];
-    forEachSeg(L, (a, b) => segs.push(offsetPts(pathBetween(stop(a), stop(b)).pts.map(([x, y]) => W2S(x, y)), lineOffset(L))));
+    const segs = [], pull = drag && drag.kind === 'pull' && drag.L === L && drag.plan && drag.plan.pts ? drag : null;
+    forEachSeg(L, (a, b) => {
+      const pts = pull && pull.a === a && pull.b === b ? pull.plan.pts : segPath(L, a, b).pts;   // live preview
+      segs.push(offsetPts(pts.map(([x, y]) => W2S(x, y)), lineOffset(L)));
+    });
     return segs;
   });
   for (const pass of [0, 1]) S.lines.forEach((L, li) => {
@@ -727,10 +1062,49 @@ function drawLines() {
     }
     ctx.stroke();
   });
+  for (const L of S.lines) for (const h of handlesOf(L)) drawHandle(h.x, h.y, L.color, 4.5);
+  if (!drag && hoverLine && S.lines.includes(hoverLine.L)) drawHandle(hoverLine.x, hoverLine.y, hoverLine.L.color, 7);
+}
+function drawHandle(x, y, color, r) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = color; ctx.stroke();
+}
+/** A short message next to the finger saying what letting go will do. */
+function drawHint(text, color, x, y) {
+  ctx.font = '700 12px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(text).width + 18, cx = clamp(x, w / 2 + 6, VW - w / 2 - 6);
+  roundRect(ctx, cx - w / 2, y - 12, w, 24, 12); ctx.fillStyle = color; ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillText(text, cx, y);
+}
+function drawPull() {
+  const { L, plan, p, moved } = drag;
+  if (!moved) return;
+  if (plan && plan.st) {
+    const [x, y] = W2S(plan.st.x, plan.st.y), off = plan.act === 'off';
+    ctx.lineWidth = 4; ctx.strokeStyle = off ? '#d93025' : L.color;
+    ctx.beginPath(); ctx.arc(x, y, 22, 0, Math.PI * 2); ctx.stroke();
+    drawHint(off ? '✕ Take off this line' : '＋ Add stop', off ? '#d93025' : L.color, x, y - 40);
+  } else if (plan) {
+    const { x, y } = onLine(L, plan.path, project(plan.path, plan.via.x, plan.via.y).d);
+    drawHandle(x, y, L.color, 8); drawHint('Use this road', L.color, x, y - 34);
+  } else drawHandle(p.x, p.y, '#9aa0a6', 6);
+}
+/** The circle a stop may be moved in, and its real place. */
+function drawMove() {
+  const { st, spot, blocked } = drag, [hx, hy] = W2S(st.home.x, st.home.y), r = CFG.moveRadius * cam.s;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(26,115,232,.10)'; ctx.fill();
+  ctx.setLineDash([7, 6]); ctx.lineWidth = 2; ctx.strokeStyle = '#1a73e8'; ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = '#1a73e8'; ctx.beginPath(); ctx.arc(hx, hy, 4, 0, Math.PI * 2); ctx.fill();
+  drawHint(blocked ? 'Too close to another stop' : spot && spot.node === undefined ? 'Move here' : 'Drag to a road', blocked ? '#d93025' : '#1a73e8', hx, hy - r - 20);
 }
 
 function drawDrag() {
-  if (!drag) return;
+  if (!drag || drag.kind === 'press') return;
+  if (drag.kind === 'move') { drawMove(); return; }
+  if (drag.kind === 'pull') { drawPull(); return; }
   const L = drag.L, from = stop(drag.end === 'end' ? L.stops[L.stops.length - 1] : L.stops[0]);
   const [fx0, fy0] = W2S(from.x, from.y);
   ctx.save(); ctx.setLineDash([10, 9]); ctx.lineCap = 'round';
@@ -741,10 +1115,13 @@ function drawDrag() {
   if (h) { const [x, y] = W2S(h.x, h.y); ctx.lineWidth = 3; ctx.strokeStyle = L.color; ctx.beginPath(); ctx.arc(x, y, 21, 0, Math.PI * 2); ctx.stroke(); }
 }
 
+/** Where to draw a stop: a carried stop shows at the spot it would land on. */
+const shownAt = s => drag && drag.kind === 'move' && drag.st === s && drag.spot || s;
+
 function drawStops() {
   const pulse = (Math.sin(performance.now() / 120) + 1) / 2;
   for (const s of S.stops) {
-    const [x, y] = W2S(s.x, s.y);
+    const at = shownAt(s), [x, y] = W2S(at.x, at.y);
     const r = 13 * Math.max(0.01, easeOutBack(clamp((S.t - s.born) / 0.45, 0, 1)));
     if (s.over > 0) {
       ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(229,57,53,.18)';
@@ -784,7 +1161,7 @@ function drawLabels() {
   for (const s of order) {
     const must = s === hover || s === S.overStop;
     const label = !must && s.name.length > 26 ? s.name.slice(0, 25) + '…' : s.name;
-    const [x, y0] = W2S(s.x, s.y), y = y0 + 25, w = ctx.measureText(label).width / 2 + 3;
+    const at = shownAt(s), [x, y0] = W2S(at.x, at.y), y = y0 + 25, w = ctx.measureText(label).width / 2 + 3;
     const box = { s, x0: x - w, x1: x + w, y0: y - 7, y1: y + 7 };
     if (!must && taken.some(t => t.s !== s && t.x0 < box.x1 && t.x1 > box.x0 && t.y0 < box.y1 && t.y1 > box.y0)) continue;
     taken.push(box);
@@ -804,7 +1181,7 @@ function drawBuses() {
     for (const b of L.buses) {
       const A = stop(L.stops[b.i]), B = stop(L.stops[b.j]);
       if (!A || !B) continue;
-      const pt = pointAt(pathBetween(A, B), b.p);
+      const pt = pointAt(segPath(L, A.id, B.id), b.p);
       const [sx, sy] = W2S(pt.x, pt.y);
       const x = sx - Math.sin(pt.a) * off, y = sy + Math.cos(pt.a) * off;
       ctx.save(); ctx.translate(x, y); ctx.rotate(pt.a);
@@ -836,7 +1213,11 @@ function draw(dt) {
   drawBg();
   if (!S) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawLines(); drawDrag(); drawStops(); drawBuses(); drawFx(dt);
+  drawLines();
+  const onTop = drag && drag.kind === 'pull';      // its hints must not hide behind stops
+  if (!onTop) drawDrag();
+  drawStops(); drawBuses(); drawFx(dt);
+  if (onTop) drawDrag();
 }
 
 function setText(id, v) { const el = $(id); if (el.textContent !== String(v)) el.textContent = v; }
@@ -893,7 +1274,9 @@ function openStart() {
     <div class="where">📍 Today you start in <b>${S.hub.name}</b></div>
     <ul>
       <li><b>Drag</b> from a stop through other stops to draw a bus line. Buses follow the real roads.</li>
-      <li><b>Drag a line's end tab</b> to extend it. Drag back to undo. Finish on the first stop to make a loop.</li>
+      <li><b>Drag a line's end tab</b> to extend it. Finish on the first stop to make a loop.</li>
+      <li><b>Pull the middle of a line</b> onto a stop to add it (or take it off), or onto a road to use that road. Tap the white dot to undo a road.</li>
+      <li><b>Hold a stop</b>, then drag it up to 200 m to a nearby road.</li>
       <li>Dots are commuters, coloured by where they're headed. Mornings go to offices, schools and colleges; evenings go home.</li>
       <li>Each morning the city opens up further and you get a free bus: add it to a line with ＋.</li>
       <li>If a stop stays overcrowded until its red ring fills, the game ends.</li>
@@ -957,11 +1340,20 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (S) {
-    const k = Math.min(1, dt * 2.2);
-    cam.s += (camT.s - cam.s) * k; cam.cx += (camT.cx - cam.cx) * k; cam.cy += (camT.cy - cam.cy) * k;
+    const k = Math.min(1, dt * 2.2), carry = drag && drag.kind === 'move' ? drag : null;
+    if (carry) {                                    // zoom in until the 200 m circle is easy to aim in
+      const { x, y, sx, sy } = carry.at;
+      cam.s += (Math.max(camT.s, 110 / CFG.moveRadius) - cam.s) * Math.min(1, dt * 7);
+      cam.cx = x - (sx - scx()) / cam.s; cam.cy = y - (sy - scy()) / cam.s;
+      if (carry.moved) aimMove();
+    } else {
+      const kc = zoomBack ? Math.min(1, dt * 7) : k;
+      cam.s += (camT.s - cam.s) * kc; cam.cx += (camT.cx - cam.cx) * kc; cam.cy += (camT.cy - cam.cy) * kc;
+      if (Math.abs(cam.s / camT.s - 1) < 0.002) zoomBack = false;
+    }
     S.revealShown += (S.reveal - S.revealShown) * k;
     S.centreShown.x += (S.centre.x - S.centreShown.x) * k; S.centreShown.y += (S.centre.y - S.centreShown.y) * k;
-    if (!S.paused && !S.modal && !S.over) {
+    if (!S.paused && !S.modal && !S.over && !carry) {  // time stands still while you carry a stop
       let left = dt * S.speed;
       while (left > 0 && !S.over && !S.modal) { const st = Math.min(left, 0.025); sim(st); left -= st; }
     }

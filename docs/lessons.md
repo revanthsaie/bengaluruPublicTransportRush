@@ -1,5 +1,7 @@
 # Lessons
 
+- **Seeded tests must not share random numbers with sound or visuals.** Two identical builds gave different simulated games because the delivery beep drew a random pitch based on real time. With the sound off, 100 games matched exactly.
+
 - **Look at the late game, not just the numbers.** Simulated games passed while day 8 showed half a circle of empty land and unreadable labels. Take a screenshot of the hardest state before a release.
 
 - **Check a stand-in measure against the real thing.** Residential land from OpenStreetMap stood in for population, but its correlation with census numbers was −0.22: the dense core is barely tagged as residential, so crowded areas looked empty.

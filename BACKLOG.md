@@ -2,10 +2,8 @@
 
 Parked ideas. Not built until the current milestone is done.
 
-- Insert a stop into the middle of a line
-- Drag a line segment to reroute it
 - Trams / trains with different speed and capacity
-- Pan/zoom camera
+- Pan/zoom camera (strongest candidate for v0.4: by day 8, lines and stops are too close together to edit precisely)
 - Line looks double-width where it goes out and back on the same road (visual only)
 - On a touch screen, hidden place names can't be shown by pointing
 - Newer population than 2011 (outer areas like Whitefield have boomed since)

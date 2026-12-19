@@ -18,3 +18,5 @@
 | 2026-12-19 | Home weights from census 2011 wards (suvajit/opendata, CC BY-SA 3.0), areal interpolation over 900 m | Real population; total matches the official figure | OSM residential land (correlation −0.22 with population); OpenCity CSV (site blocks scripts, no boundaries) |
 | 2026-12-19 | Easier curve: 1 free bus per day, slower stops, demand growth 12% → 8% | Decent play ended on day 5, so players saw ~5 km of a 16 km map | Slower map growth (similar length, less city to see) |
 | 2026-12-19 | Merged v0.2 to main locally and tagged v0.2.0 (no PR) | No GitHub remote yet, same as v0.1.0 | GitHub PR |
+| 2026-12-19 | One "pull the line" gesture for roads and stops; hold to move a stop | No edit mode or extra buttons; works with mouse and touch | Edit mode button; waypoint-by-waypoint drawing (slow in a real-time game) |
+| 2026-12-19 | Chosen roads are whole road sections between junctions, not exact points | Guarantees the bus really drives that road, without doubling back to touch a point | Exact waypoints |

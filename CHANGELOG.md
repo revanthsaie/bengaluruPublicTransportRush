@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.0 — unreleased
+### Added
+- Pull the middle of a line onto a stop to add it, or onto a stop already on the line to take it off
+- Pull a line onto a road to make buses use that road, with a live preview; click the white dot to undo
+- Hold a stop, then drag it up to 200 m to a nearby road (the view zooms in and time stops while you carry it)
+### Changed
+- The start sheet scrolls on short screens
+
 ## v0.2.0 — 2026-12-19
 ### Added
 - Real Bengaluru map from OpenStreetMap (roads, lakes, parks), drawn as vectors

@@ -58,6 +58,24 @@ flowchart TD
   Astar --> Sim
 ```
 
+### Editing lines
+```mermaid
+flowchart TD
+    D[press] --> Q{what is under it?}
+    Q -->|end tab| E[line: extend]
+    Q -->|stop| P{move or hold?}
+    P -->|moves first| N[line: draw a new one]
+    P -->|held 0.35 s| M[move: carry the stop]
+    Q -->|middle of a line| U[pull]
+    U -->|drop on a road| R[use that road]
+    U -->|drop on a new stop| A[add it here]
+    U -->|drop on one of its stops| O[take it off]
+    U -->|just click a white dot| X[forget that road]
+```
+- **Chosen roads** are stored per line and per pair of neighbouring stops (`L.via`, up to 6 each). `routeVia` tries each chosen road in both directions, keeps the cheapest route, and avoids U-turns on it. Dead-end roads can't be chosen.
+- **Moved stops** snap to the nearest road inside a 200 m circle around their real place. Main roads win close calls; motorways are skipped. `nodeAt` splits the road there so routes start exactly at the stop. A moved stop must stay 150 m from other stops.
+- **Buses** keep their position on the road when a line changes, as far as the new route allows. If the road under a bus is no longer on the route, it jumps to the nearest point that is.
+
 ### Difficulty
 All settings are in `CFG` in `src/index.html`. Tuned with an auto-player on 100–150 simulated games each:
 

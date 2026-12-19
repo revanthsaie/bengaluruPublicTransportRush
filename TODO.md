@@ -1,12 +1,9 @@
 # TODO
 
-**Milestone:** v0.2.0 — real Bengaluru · **Status:** released 2026-12-19
+**Milestone:** v0.3.0 — edit lines without deleting them · **Target date:** not set
 
-- [x] M1 Pipeline: OSM roads, places, lakes/parks, start hubs
-- [x] M2 Real map, random start, map grows per day, real stop names
-- [x] M3 Lines follow roads, time-of-day commuters
-- [x] Fix detours
-- [x] M4 Census 2011 population for home weights
-- [x] Tune difficulty (with an auto-player, not yet by hand)
-
-**Next milestone:** not chosen yet. First, play 3 rounds by hand and note what feels boring, unfair or confusing.
+- [x] Add a stop in the middle of a line (or take one off)
+- [x] Move a stop up to 200 m, onto a road
+- [x] Choose which road a line uses
+- [ ] Play it by hand: do the gestures feel right?
+- [ ] Merge and tag v0.3.0 (ask first)
