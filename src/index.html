@@ -61,32 +61,52 @@
   .choice:hover { background:#e8f0fe; }
   #zoom { position:fixed; right:14px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:6px; padding:6px; }
   #zoom button { width:34px; height:34px; padding:0; font-size:18px; }
-  /* Live tab: the game's own cards step aside, its map stays. */
+  /* Live and Pulse tabs: the game's own cards step aside, its map stays. */
   .col { display:flex; flex-direction:column; gap:8px; align-items:flex-start; }
   #tabs { display:flex; gap:4px; padding:4px; }
-  body.live .game, body.live #bottom, body.live #modal { display:none; }
-  body:not(.live) .liveOnly { display:none; }
-  #live { position:fixed; left:12px; top:62px; width:290px; max-height:calc(100% - 100px); overflow-y:auto; overscroll-behavior:contain; font-size:13px; }
-  #live input { font:inherit; width:100%; padding:7px 10px; border:1px solid #d9d5cb; border-radius:9px; background:#fff; color:var(--ink); -webkit-user-select:text; user-select:text; }
-  #live .head { font-weight:600; font-size:15px; }
-  #live .warn { color:#a33b00; font-weight:600; }
-  #live .pick { background:#f4f2ec; border-radius:10px; padding:8px 10px; margin-top:8px; line-height:1.45; }
-  #live .pick b { font-size:15px; }
-  #live summary { cursor:pointer; font-weight:600; margin-top:10px; }
-  #live h3 { font-size:12px; margin:14px 0 5px; }
-  #live .tiles { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
-  #live .tile { background:#f4f2ec; border-radius:10px; padding:7px 9px; }
-  #live .tile b { display:block; font-size:19px; line-height:1.2; }
-  #live .row { display:grid; grid-template-columns:72px 1fr 40px; gap:6px; align-items:center; width:100%; padding:2px 0; background:none; border-radius:4px; text-align:left; font-size:12px; }
-  #live button.row:hover { background:#eeebe3; }
-  #live .row span:first-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #live .row i { display:block; height:10px; min-width:2px; background:#2a78d6; border-radius:0 4px 4px 0; }
-  #live .row em { font-style:normal; text-align:right; color:var(--sub); }
-  #live .facts { color:var(--sub); font-size:12px; line-height:1.55; }
+  body.side .game, body.side #bottom, body.side #modal { display:none; }
+  body:not(.live) .liveOnly, body:not(.pulse) .pulseOnly { display:none; }
+  .panel { position:fixed; left:12px; top:62px; width:290px; max-height:calc(100% - 100px); overflow-y:auto; overscroll-behavior:contain; font-size:13px; }
+  .panel input { font:inherit; width:100%; padding:7px 10px; border:1px solid #d9d5cb; border-radius:9px; background:#fff; color:var(--ink); -webkit-user-select:text; user-select:text; }
+  .panel .head { font-weight:600; font-size:15px; }
+  .panel .warn { color:#a33b00; font-weight:600; }
+  .panel .pick { background:#f4f2ec; border-radius:10px; padding:8px 10px; margin-top:8px; line-height:1.45; }
+  .panel .pick b { font-size:15px; }
+  .panel summary { cursor:pointer; font-weight:600; margin-top:10px; }
+  .panel h3 { font-size:12px; margin:14px 0 5px; }
+  .panel .tiles { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
+  .panel .tile { background:#f4f2ec; border-radius:10px; padding:7px 9px; }
+  .panel .tile b { display:block; font-size:19px; line-height:1.2; }
+  .panel .row { display:grid; grid-template-columns:72px 1fr 40px; gap:6px; align-items:center; width:100%; padding:2px 0; background:none; border-radius:4px; text-align:left; font-size:12px; }
+  .panel button.row:hover { background:#eeebe3; }
+  .panel .row span:first-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .panel .row i { display:block; height:10px; min-width:2px; background:#2a78d6; border-radius:0 4px 4px 0; }
+  .panel .row em { font-style:normal; text-align:right; color:var(--sub); }
+  .panel .facts { color:var(--sub); font-size:12px; line-height:1.55; }
+  .panel .seg { gap:4px; padding:0; } .panel .seg button { flex:1; }
+  .panel .big { font-size:26px; font-weight:700; line-height:1.1; margin:12px 0 4px; }
+  .panel .row.two { grid-template-columns:1fr 40px; } .panel .row.two span { color:var(--ink); }
+  .panel table { border-collapse:collapse; width:100%; margin-top:8px; font-size:12px; font-variant-numeric:tabular-nums; }
+  .panel th, .panel td { text-align:right; padding:3px 4px; border-bottom:1px solid #e5e1d8; font-weight:400; }
+  .panel thead th { color:var(--sub); vertical-align:bottom; } .panel th:first-child { text-align:left; white-space:nowrap; padding-left:0; }
+  body.pulse .panel { max-height:calc(100% - 222px); }   /* the timeline sits below it */
+  #puKey { margin:10px 0 6px; font-size:11px; color:var(--sub); }
+  #puKey i { display:block; height:6px; border-radius:3px; margin-bottom:3px; }
+  #puKey div { display:flex; justify-content:space-between; }
+  #pulseBar { position:fixed; left:12px; right:12px; bottom:24px; align-items:center; gap:12px; }
+  body.pulse #pulseBar { display:flex; }
+  #pulseBar button { flex:none; width:40px; height:40px; padding:0; }
+  #puTime { flex:1; min-width:0; height:94px; cursor:ew-resize; border-radius:6px; }
+  #puTip { position:fixed; max-width:260px; font-size:12px; line-height:1.45; color:var(--sub); pointer-events:none; display:none; } #puTip b { color:var(--ink); }
+  :focus-visible { outline:2px solid #1a73e8; outline-offset:2px; }
   @media (max-width:640px) {
-    #live { left:8px; right:8px; width:auto; max-height:48%; }
-    body.live #zoom { top:auto; bottom:52px; transform:none; }
+    .panel { left:8px; right:8px; width:auto; max-height:48%; }
+    body.side #zoom { top:auto; bottom:52px; transform:none; }
+    body.pulse #zoom { bottom:150px; }
     #zoom { right:8px; }
+    body.pulse .panel { max-height:34%; }
+    body.pulse #puWorst { display:none; }
+    #pulseBar { left:8px; right:8px; bottom:34px; gap:8px; padding:8px; } #puTime { height:84px; }
     #top, #bottom { gap:6px; padding-left:8px; padding-right:8px; }
     #bottom { padding-bottom:34px; }
     #attr { left:0; right:0; bottom:0; font-size:9px; text-align:center; border-radius:0; }
@@ -100,7 +120,7 @@
 
 <div id="top">
   <div class="col">
-    <div class="card" id="tabs"><button id="tGame" class="on">🎮 Game</button><button id="tLive">📡 Live</button></div>
+    <div class="card" id="tabs"><button id="tGame" class="on">🎮 Game</button><button id="tLive">📡 Live</button><button id="tPulse">📈 Pulse</button></div>
     <div class="card game"><div id="score">0</div><div class="sub">delivered · best <span id="best">0</span></div></div>
   </div>
   <div class="card game"><div id="clock">Loading Bengaluru…</div><div id="phase"></div><div class="bar"><i id="dayBar"></i></div></div>
@@ -117,13 +137,16 @@
   <div class="card" id="palette"></div>
   <div class="card" id="inv"></div>
 </div>
-<div class="card liveOnly" id="live"></div>
+<div class="card panel liveOnly" id="live"></div>
+<div class="card panel pulseOnly" id="pulse"></div>
+<div class="card pulseOnly" id="pulseBar"><button id="puPlay">⏸</button><canvas id="puTime" tabindex="0" role="slider" aria-label="Hour"></canvas></div>
+<div class="card pulseOnly" id="puTip"></div>
 <div class="card" id="zoom">
   <button id="bIn" title="Zoom in (+)">＋</button>
   <button id="bOut" title="Zoom out (−)">−</button>
   <button id="bFit" title="Show the whole map (0)">⤢</button>
 </div>
-<div id="attr">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · Census 2011 wards: <a href="https://github.com/suvajit/opendata" target="_blank" rel="noopener">suvajit</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>, adapted)<span class="liveOnly"> · Live buses: BMTC via <a href="https://api.reclaim.city/docs/" target="_blank" rel="noopener">reclaim.city</a> (unofficial, not affiliated with BMTC) · Routes: <a href="https://github.com/Vonter/bmtc-gtfs" target="_blank" rel="noopener">bmtc-gtfs</a> (ODbL)</span></div>
+<div id="attr">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · Census 2011 wards: <a href="https://github.com/suvajit/opendata" target="_blank" rel="noopener">suvajit</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>, adapted)<span class="liveOnly"> · Live buses: BMTC via <a href="https://api.reclaim.city/docs/" target="_blank" rel="noopener">reclaim.city</a> (unofficial, not affiliated with BMTC) · Routes: <a href="https://github.com/Vonter/bmtc-gtfs" target="_blank" rel="noopener">bmtc-gtfs</a> (ODbL)</span><span class="pulseOnly"> · Bus speeds and traffic police checks via <a href="https://api.reclaim.city/docs/" target="_blank" rel="noopener">reclaim.city</a> (unofficial, not affiliated with BMTC)</span></div>
 
 <div id="toast"></div>
 <div id="modal" class="hidden"><div class="sheet" id="sheet"></div></div>
@@ -452,10 +475,11 @@ const W2S = (x, y) => [(x - cam.cx) * cam.s + scx(), (y - cam.cy) * cam.s + scy(
 const S2W = (px, py) => [(px - scx()) / cam.s + cam.cx, (py - scy()) / cam.s + cam.cy];
 
 const ZOOM_MAX = 0.8;     // closest zoom, px per metre
-let LIVE = null;          // the Live tab (src/live.js), once it has been opened
-let liveOn = false;       // true while the Live tab is on show; the game stands still
-/** What the camera may look at: the game's open area, or the whole city in the Live tab. */
-const area = () => liveOn ? LIVE.area : S;
+// The Live or Pulse tab while it is on show, or null for the game, which stands still meanwhile.
+// Each gives: area, needsDraw(), draw(ctx), hover(point) -> cursor, pick(point), key(event), open(), close().
+let side = null;
+/** What the camera may look at: the game's open area, or the whole city in the other tabs. */
+const area = () => side ? side.area : S;
 /** Scale at which the whole open area fits on screen. */
 const fitScale = () => Math.min(VW, VH - 150) / (2 * area().reveal * 1.06);
 /** Aim the camera at the whole open area, or keep the player's own view if they zoomed in. */
@@ -544,8 +568,8 @@ function renderBg() {
       g.stroke();
     }
   };
-  if (liveOn) { g.fillStyle = '#f4f1ea'; g.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0); paint(true); } else paint(false);
-  if (S && !liveOn) {
+  if (side) { g.fillStyle = '#f4f1ea'; g.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0); paint(!side.quiet); } else paint(false);
+  if (S && !side) {
     g.save();
     g.beginPath(); g.arc(S.centreShown.x, S.centreShown.y, reveal, 0, Math.PI * 2); g.clip();
     g.fillStyle = '#f4f1ea'; g.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
@@ -926,7 +950,7 @@ function edgePan(dt) {
 }
 
 addEventListener('wheel', e => {
-  if (e.target.closest && e.target.closest('#modal, #live')) return;
+  if (e.target.closest && e.target.closest('#modal, .panel')) return;
   e.preventDefault();                               // also stops a trackpad pinch from zooming the whole page
   const dy = e.deltaY * (e.deltaMode ? 16 : 1), p = screenPt(e);
   zoomAt(Math.exp(-(e.ctrlKey ? clamp(dy, -30, 30) * 0.012 : clamp(dy, -80, 80) * 0.0025)), p.x, p.y);
@@ -945,7 +969,7 @@ cv.addEventListener('pointerdown', e => {
     fingers.set(e.pointerId, screenPt(e));
     if (fingers.size === 2) { startPinch(); if (drag && drag.kind === 'pinch') cv.setPointerCapture(e.pointerId); return; }
   }
-  if (liveOn) {
+  if (side) {
     if (!drag && !e.button) { const p = screenPt(e); drag = { kind: 'pan', p, p0: p, pid: e.pointerId }; cv.setPointerCapture(e.pointerId); }
     return;
   }
@@ -974,7 +998,7 @@ cv.addEventListener('pointermove', e => {
   if (drag && drag.pid !== undefined && e.pointerId !== drag.pid) return;
   pointer = screenPt(e);
   if (!drag) {
-    if (liveOn) { cv.style.cursor = LIVE.busAt(pointer) ? 'pointer' : ''; return; }
+    if (side) { cv.style.cursor = side.hover(pointer); return; }
     hoverLine = S && !S.over && !S.modal && e.pointerType === 'mouse' ? grabAt(pointer, true).line : null;
     cv.style.cursor = hoverLine ? 'grab' : '';
     return;
@@ -992,9 +1016,9 @@ cv.addEventListener('pointermove', e => {
   const st = stopAtScreen(drag.p, 20);
   if (st) tryAdd(st);
 });
-cv.addEventListener('pointerleave', () => { pointer = null; hoverLine = null; });
+cv.addEventListener('pointerleave', () => { pointer = null; hoverLine = null; if (side) side.hover(null); });
 cv.addEventListener('pointerup', e => {
-  if (liveOn && drag && drag.kind === 'pan' && hyp(drag.p.x, drag.p.y, drag.p0.x, drag.p0.y) <= SLOP) LIVE.pick(drag.p0);
+  if (side && drag && drag.kind === 'pan' && hyp(drag.p.x, drag.p.y, drag.p0.x, drag.p0.y) <= SLOP) side.pick(drag.p0);
   fingers.delete(e.pointerId); if (!drag || drag.pid === undefined || drag.pid === e.pointerId) finishDrag();
 });
 cv.addEventListener('pointercancel', e => {
@@ -1434,9 +1458,9 @@ function drawFx(dt) {
 
 function draw(dt) {
   if (!DATA) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#ebe7df'; ctx.fillRect(0, 0, cv.width, cv.height); return; }
-  if (liveOn && !LIVE.needsDraw()) return;
+  if (side && !side.needsDraw()) return;
   drawBg();
-  if (liveOn) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); LIVE.draw(ctx); return; }
+  if (side) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); side.draw(ctx); return; }
   if (!S) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawLines();
@@ -1449,7 +1473,7 @@ function draw(dt) {
 
 function setText(id, v) { const el = $(id); if (el.textContent !== String(v)) el.textContent = v; }
 function updateHud() {
-  if (!S || liveOn) return;
+  if (!S || side) return;
   setText('score', S.score);
   setText('best', Math.max(best, S.score));
   const h = hourNow(), hh = Math.floor(h), mm = Math.floor((h - hh) * 6) * 10;
@@ -1512,6 +1536,7 @@ function openStart() {
     <button class="go" data-go="start">Start</button>
     <button class="alt" data-go="shuffle">🎲 Start somewhere else</button>
     <button class="alt" data-go="live">📡 See Bengaluru's real buses, live</button>
+    <button class="alt" data-go="pulse">📈 Watch a day of bus speeds and jams</button>
     <div class="keys">Space pause · 1 / 2 speed · + − 0 zoom · M mute · you can draw while paused</div>`);
 }
 
@@ -1544,7 +1569,7 @@ $('modal').addEventListener('click', e => {
   const btn = e.target.closest('button');
   if (!btn) return;
   initAudio();
-  if (btn.dataset.go === 'live') { showTab(true); return; }
+  if (SIDES[btn.dataset.go]) { showTab(btn.dataset.go); return; }
   if (btn.dataset.go === 'start') { S.modal = null; hideModal(); }
   if (btn.dataset.go === 'shuffle') { newGame(); openStart(); }
   if (btn.dataset.go === 'again') { hideModal(); newGame(); openStart(); }
@@ -1564,7 +1589,8 @@ $('bOut').onclick = () => zoomStep(1 / 1.6);
 $('bFit').onclick = showAll;
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input')) return;   // typing a route number
-  if (!liveOn) {                                    // the game's own keys
+  if (side) { if (side.key(e)) { e.preventDefault(); return; } }
+  else {                                            // the game's own keys
     if (e.code === 'Space') { e.preventDefault(); togglePause(); }
     if (e.key === '1') setSpeed(1);
     if (e.key === '2') setSpeed(2);
@@ -1575,31 +1601,46 @@ addEventListener('keydown', e => {
   if (e.key === '-') zoomStep(1 / 1.6);
   if (e.key === '0' && area() && !area().modal) showAll();
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden && S && !liveOn && !S.over && !S.modal) S.paused = true; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && S && !side && !S.over && !S.modal) S.paused = true; });
 addEventListener('resize', resize);
 
-// --- Game / Live switch ---
-let gameView = null;      // the game's camera, kept while the Live tab is on show
-let liveLoading = null;
-const loadLive = () => liveLoading ??= new Promise((ok, fail) => {
-  const el = document.createElement('script'); el.src = 'live.js'; el.onload = ok; el.onerror = fail; document.head.append(el);
+// --- Game / Live / Pulse switch ---
+// The other tabs, each in its own file that is only loaded when first opened.
+const SIDES = {
+  live:  { name: 'Live',  file: 'live.js',  make: () => makeLive(),  button: 'tLive' },
+  pulse: { name: 'Pulse', file: 'pulse.js', make: () => makePulse(), button: 'tPulse' },
+};
+const views = {};         // each tab's camera, kept while another tab is on show
+let tab = 'game', wanted = 'game';
+const loadScript = file => new Promise((ok, fail) => {
+  const el = document.createElement('script'); el.src = file; el.onload = ok; el.onerror = fail; document.head.append(el);
 });
-/** Switch tabs. The game is not touched: it just gets no time while the Live tab is open. */
-async function showTab(live) {
-  if (live && !DATA) return;
-  if (live && !LIVE) {
-    try { await loadLive(); LIVE = makeLive(); } catch (err) { liveLoading = null; toast("Couldn't load the Live tab"); return; }
+/** Switch tabs. The game is not touched: it just gets no time while another tab is open. */
+async function showTab(key) {
+  const next = SIDES[key];
+  if (next && !DATA) return;
+  wanted = key;
+  if (next && !next.view) {
+    try { await (next.loading ??= loadScript(next.file)); next.view ??= next.make(); }
+    catch (err) { console.error(err); next.loading = null; toast(`Couldn't load the ${next.name} tab`); return; }
   }
-  if (live === liveOn) return;
+  if (key === tab || key !== wanted) return;        // already there, or another tab was clicked while this one loaded
   if (drag) { clearTimeout(drag.timer); if (drag.kind === 'line') finishDrag(); drag = null; }
   hoverLine = null; cv.style.cursor = '';
-  if (live) { gameView = { ...cam }; liveOn = true; LIVE.open(); fitCamera(); Object.assign(cam, camT); }
-  else { LIVE.close(); liveOn = false; Object.assign(cam, gameView); Object.assign(camT, gameView); fitCamera(); }
+  views[tab] = { ...cam };
+  if (side) side.close();
+  tab = key; side = next ? next.view : null;
+  document.body.classList.toggle('side', !!side);   // before open(), so the tab can measure its own cards
+  for (const k in SIDES) { document.body.classList.toggle(k, k === key); $(SIDES[k].button).classList.toggle('on', k === key); }
+  $('tGame').classList.toggle('on', !side);
+  if (views[key]) { Object.assign(cam, views[key]); Object.assign(camT, views[key]); }
+  if (side) side.open();
+  fitCamera();
+  if (side) Object.assign(cam, camT);
   bgCam = null;
-  document.body.classList.toggle('live', live); $('tLive').classList.toggle('on', live); $('tGame').classList.toggle('on', !live);
 }
-$('tGame').onclick = () => showTab(false);
-$('tLive').onclick = () => showTab(true);
+$('tGame').onclick = () => showTab('game');
+for (const k in SIDES) $(SIDES[k].button).onclick = () => showTab(k);
 
 let last = performance.now();
 function frame(now) {
@@ -1619,7 +1660,7 @@ function frame(now) {
     }
     S.revealShown += (S.reveal - S.revealShown) * k;
     S.centreShown.x += (S.centre.x - S.centreShown.x) * k; S.centreShown.y += (S.centre.y - S.centreShown.y) * k;
-    if (!S.paused && !S.modal && !S.over && !carry && !liveOn) {  // time stands still while you carry a stop
+    if (!S.paused && !S.modal && !S.over && !carry && !side) {  // time stands still while you carry a stop
       let left = dt * S.speed;
       while (left > 0 && !S.over && !S.modal) { const st = Math.min(left, 0.025); sim(st); left -= st; }
     }

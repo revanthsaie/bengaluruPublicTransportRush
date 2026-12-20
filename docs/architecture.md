@@ -91,7 +91,7 @@ sequenceDiagram
   T->>T: recalculate the stats
   Note over T,F: after a failure, wait 10, 30, 60, 120, then 240 s
 ```
-- **Link to the game:** `area()` in `index.html` tells the camera what it may look at: the game's open circle, or the whole city. `liveOn` stops the simulation. The game never needs `live.js`.
+- **Link to the game:** `side` in `index.html` is the Live or Pulse tab while it is open, and `null` during the game. While it is set, the simulation stands still and `area()` gives the camera the whole city. Both tabs offer the same few functions (listed above `side`), so another tab only needs a file, a button and a line in `SIDES`. The game never needs either file.
 - **Speed** = straight line between two real positions of a bus, 20-300 s apart. Above 90 km/h is treated as a GPS jump and ignored.
 - **Standing still** = on a trip but moved less than 30 m. **Nose to tail** = same route and direction, positions taken within 60 s, at most 200 m apart, at least one of the two moving.
 - **Glide:** a bus travels from its previous real position to its newest one in about the time between the two (40-90 s, plus 8). It never goes past the newest position, so it is shown about 1 minute later than the data.
@@ -101,7 +101,7 @@ sequenceDiagram
 - **Data use:** about 45 MB an hour (7.5 MB in a 10-minute test).
 - Text from the feed is escaped before it goes into the page.
 
-### Bus pulse (`src/pulse.html`)
+### Pulse tab (`src/pulse.js`)
 
 ```mermaid
 flowchart LR
@@ -113,7 +113,7 @@ flowchart LR
   File --> Jams[Jams: 558 places, 168 hours]
 ```
 
-A separate page that shares no code with the game. **Reach** runs Dijkstra from one stop for each hour from 6 am to 9 pm, then draws every road point in its real direction but at a distance set by its riding time. Changing buses means walking up to 200 m, or 600 m between stops with the same name. Waiting is not counted. Roads without a bus in some hour use their own usual speed, adjusted by how the whole city changes.
+It uses the game's map, camera and zoom, with the roads drawn in paler colours (`quiet`) so the speeds stand out. Its colours and cards follow the game's. **Reach** runs Dijkstra from one stop for each hour from 6 am to 9 pm, then draws every road point in its real direction but at a distance set by its riding time. Changing buses means walking up to 200 m, or 600 m between stops with the same name. Waiting is not counted. Roads without a bus in some hour use their own usual speed, adjusted by how the whole city changes.
 
 ### Where new stops appear
 - Every open place can be picked. Half of the new stops **fill in** near the start; the other half take a **step outwards**: 1.2-2.8 km from the nearest existing stop, so the network stays connected.

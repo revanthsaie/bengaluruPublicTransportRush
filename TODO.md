@@ -20,6 +20,8 @@
 **Bus pulse (2026-12-19):** merged into `develop`, not released yet.
 - [x] Fetch measured history, three scenes, checked by a second calculation
 - [x] Merge into `develop`
+- [x] Make it a third tab in the main screen, in the game's style
+- [ ] Merge the tab version into `develop` (needs your OK)
 
 **Next milestone:** not chosen yet.
 

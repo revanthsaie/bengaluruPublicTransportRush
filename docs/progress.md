@@ -112,3 +112,12 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 **Next steps:**
 1. Publish on GitHub (steps in TODO.md).
 2. Release bus pulse to `main` with a version tag, alone or with the next milestone.
+
+## 2026-12-20 — Pulse becomes a tab
+**Done:** the bus pulse is now a tab next to Game and Live, in the same light style and on the same map. `pulse.html` became `pulse.js`. The game pauses while it is open, and its rules are unchanged.
+
+**Where we stopped:** branch `feature/pulse-tab`, committed, not merged.
+
+**Next steps:**
+1. Try it, then merge into `develop`.
+2. Publish on GitHub (steps in TODO.md).

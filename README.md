@@ -7,7 +7,8 @@ roads, commuters follow a time-of-day gravity model, and each game starts in a
 random neighbourhood with the map opening up day by day.
 
 The **Live** tab shows where Bengaluru's real BMTC buses are, 2 to 3 minutes
-behind, with stats for nerds.
+behind, with stats for nerds. The **Pulse** tab replays a day of measured bus
+speeds and traffic jams.
 
 ## Play
 
@@ -56,11 +57,11 @@ python src/pipeline/bmtc_routes.py
 - Type a route number (500-D, or 500d) to see only that route. Click a bar under "Busiest routes" to do the same.
 - The game stands still while you look. Nothing is requested when the tab is closed or hidden.
 
-## Bus pulse: a day on Bengaluru's buses
-Three moving pictures of measured bus history, at http://localhost:8765/pulse.html:
+## Pulse tab
+Three moving pictures of measured bus history:
 
 - **Speed:** every road coloured by its typical bus speed, hour by hour.
-- **Reach:** the city redrawn in minutes instead of kilometres. It swells at rush hour. Tap anywhere to start from there.
+- **Reach:** the city redrawn in minutes instead of kilometres. It swells at rush hour. Tap the map to start from another stop.
 - **Jams:** how often traffic police found a jam at 558 places, for every hour of the week.
 
 Fetch the history first (about 8 MB; it stays on your computer):
@@ -69,7 +70,9 @@ Fetch the history first (about 8 MB; it stays on your computer):
 python src/pipeline/bus_pulse.py
 ```
 
-The moving lights show measured speeds. They are not recordings of individual buses.
+- Drag the timeline to any hour. `Space` plays and pauses, the arrow keys step.
+- The moving white dashes show measured speeds. They are not recordings of individual buses.
+- The game stands still while you look.
 
 ## Architecture
 
@@ -84,7 +87,7 @@ flowchart LR
   Sim --> Render[Canvas + HUD]
 ```
 
-The game is one file, `src/index.html` (plain JS, no dependencies). `src/live.js` is loaded only when the Live tab is opened. See `docs/architecture.md`.
+The game is one file, `src/index.html` (plain JS, no dependencies). `src/live.js` and `src/pulse.js` are loaded only when their tab is opened. See `docs/architecture.md`.
 
 ## Licence
 - **Code:** [Rush Hour Routes Licence](LICENSE). Free to use, change and share, but not for commercial purposes. Shared versions, and applications that include it, must carry the same licence, and changes must be offered back to this repository. The source is open to read, but this is not an "open source" licence, as those allow commercial use.

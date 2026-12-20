@@ -2,7 +2,7 @@
 
 ## Unreleased
 ### Added
-- **Bus pulse** (`src/pulse.html`): Bengaluru's bus speeds, reach and traffic jams by hour, from measured history
+- **Pulse tab:** Bengaluru's bus speeds, reach and traffic jams by hour, from measured history, on the game's own map
 - `src/pipeline/bus_pulse.py` fetches that history into a git-ignored file
 
 ## v0.4.1 — 2026-12-19

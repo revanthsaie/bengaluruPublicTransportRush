@@ -1,4 +1,4 @@
-"""Fetch the measured past of Bengaluru's buses for src/pulse.html.
+"""Fetch the measured past of Bengaluru's buses for the Pulse tab (src/pulse.js).
 
 Writes src/data/pulse.json with two histories, both from reclaim.city's open traffic API
 (https://api.reclaim.city/docs/):

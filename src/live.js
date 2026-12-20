@@ -420,7 +420,9 @@ function makeLive() {
     .then(d => { routes = d.routes; if (buses.size) renderStats(); }).catch(() => { named = null; });
 
   return {
-    area, needsDraw, draw, busAt, pick,
+    area, needsDraw, draw, pick,
+    hover: p => p && busAt(p) ? 'pointer' : '',
+    key: () => false,               // no keys of its own
     open() {
       isOpen = true; loadNames(); renderStatus(); clearInterval(clock);
       clock = setInterval(() => { renderStatus(); if ($('lvFind').value) find($('lvFind').value); }, 1000);
