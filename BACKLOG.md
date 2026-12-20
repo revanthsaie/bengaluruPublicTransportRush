@@ -11,6 +11,11 @@ Parked ideas. Not built until the current milestone is done.
 - Live tab: late or on time per route (the feed has delays, but the timetable behind them is known to be inaccurate)
 - Live tab: record a day of positions to find the worst bunching and slowest roads (a small streaming project)
 - Game difficulty from real speeds: use live km/h per road at the same hour
+- **Pulse Live: play today from 12 am to now** (chosen 2026-12-20: an hourly job on GitHub). Needs, in this order:
+  1. The public GitHub repo
+  2. A yes from reclaim.city: their docs name no licence for the bus speeds, and the job would publish a copy of them
+  3. The job: save the last 60 minutes once an hour. GitHub may delay or drop scheduled runs, most often at the start of an hour, and stops them after 60 days without activity in the repo ([GitHub docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)), so run it off the hour
+  4. Play in Live: replay the saved hours and mark missing ones as "not recorded"
 - **Before a public site:**
   - Ask BMTC and reclaim.city about the live feed. Every visitor's browser asks their small server directly
   - Decide how Pulse gets its history: `pulse.json` is git-ignored, so a public copy shows "No bus history yet" with a developer's instruction

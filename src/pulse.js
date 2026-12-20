@@ -500,14 +500,13 @@ function makePulse() {
   }
   function setPlaying(on) { playing = on; $('puPlay').textContent = on ? '⏸' : '▶️'; $('puPlay').title = `${on ? 'Pause' : 'Play'} (Space)`; $('puPlay').setAttribute('aria-label', on ? 'Pause' : 'Play'); }
   function scrub(e) {
-    if (!D) return;
-    if (live) setLive(false);       // the timeline is the typical day: touching it goes there
+    if (!D || live) return;         // Live is this one hour: only the Typical button leaves it
     const box = bar.getBoundingClientRect(), f = clamp((e.clientX - box.left - padL()) / (TW - padL() - 4), 0, 0.9999);
     clock = scene === 'jams' ? clamp(Math.floor((e.clientY - box.top) / (TH - 16) * 7), 0, 6) * 24 + Math.floor(f * 24) : clamp(f * 24, ...span());
   }
   bar.addEventListener('pointerdown', e => { bar.setPointerCapture(e.pointerId); setPlaying(false); scrub(e); });
   bar.addEventListener('pointermove', e => { if (e.buttons) scrub(e); });
-  $('puPlay').onclick = () => { if (live) setLive(false); setPlaying(!playing); };
+  $('puPlay').onclick = () => { if (!live) setPlaying(!playing); };   // hidden in Live, where there is nothing to play yet
   /** Space plays and pauses, arrows step by an hour (or a day). True if the key was used. */
   function key(e) {
     if (!D || e.metaKey || e.ctrlKey || e.altKey) return false;
@@ -515,7 +514,7 @@ function makePulse() {
     // In the week grid, up and down change the day.
     const by = { ArrowRight: 1, ArrowLeft: -1, ArrowUp: scene === 'jams' ? -24 : 1, ArrowDown: scene === 'jams' ? 24 : -1 }[e.key];
     if (!by) return false;
-    if (live) setLive(false);
+    if (live) return true;
     const [a, b] = span().map(Math.floor), size = b - a + 1;
     setPlaying(false); clock = a + ((Math.floor(clock) - a + by) % size + size) % size;
     return true;
@@ -583,6 +582,7 @@ function makePulse() {
     for (const b of $('pulse').querySelectorAll('[data-scene]')) { b.classList.toggle('on', b.dataset.scene === name); b.setAttribute('aria-pressed', b.dataset.scene === name); }
     for (const [attr, on] of [['live', live], ['compare', compare]]) for (const b of $('pulse').querySelectorAll(`[data-${attr}]`)) { const is = !!b.dataset[attr] === on; b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); }
     $('pulse').querySelector('[data-scene=jams]').textContent = live ? 'Alerts' : 'Jams';
+    $('puPlay').hidden = live; bar.classList.toggle('still', live); bar.setAttribute('aria-disabled', live);
     $('puCompare').hidden = !(live && name === 'speed');
     if (name === 'reach') { if (!reach.mins.length) reachFrom(reach.from ?? D.places[0].stop); reach.blend = 0; }
     dashes = []; trail = null; hideTip();

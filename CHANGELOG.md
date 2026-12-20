@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+### Fixed
+- Pulse tab: Play, the arrow keys and the timeline no longer switch Live to Typical. Play is hidden in Live, which shows one hour
+
 ## v0.7.1 — 2026-12-20
 ### Fixed
 - The game now starts, and shows its game-over window, in browsers that block or run out of storage
