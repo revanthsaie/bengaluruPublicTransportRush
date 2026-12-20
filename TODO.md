@@ -32,10 +32,10 @@
 - [x] Merge it into `develop`
 - [x] Merge and tag v0.5.1 (local)
 
-**After v0.5.1:**
+**v0.6.0 (released 2026-12-20):** live data in the Pulse tab.
 - [x] Live switch in the Pulse tab
 - [x] Merge it into `develop`
-- [ ] Release to `main` as v0.6.0 (needs your OK)
+- [x] Merge and tag v0.6.0 (local)
 
 **Next milestone:** not chosen yet.
 
