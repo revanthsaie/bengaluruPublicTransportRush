@@ -45,7 +45,8 @@
 
 **Stress test (2026-12-20):** is the site ready for the public?
 - [x] Stress the game, Live and Pulse; fix what breaks (branch `fix/stress-test`)
-- [ ] Merge it into `develop`
+- [x] Merge it into `develop`
+- [ ] Merge and tag v0.7.1 (local)
 - [ ] Before going public: the "Before a public site" list in [BACKLOG.md](BACKLOG.md)
 
 **Next milestone:** not chosen yet.
