@@ -1,5 +1,7 @@
 # Lessons
 
+- **Settle the licence before the first public push.** MIT was chosen as a default and went public before its main effect, that anyone may sell the code, was discussed. A licence can't be taken back from people who already have a copy, so it took a rewrite of the history and a new repo.
+
 - **Ask for the next frame first.** The drawing loop asked for its next frame on its last line, so a single error anywhere in it froze the page for good. One missing number in a live answer was enough.
 - **Treat outside data as optional, piece by piece.** Three answers were fetched together, so a failure in the least important one (police alerts) hid the other two. Now only the speeds are required.
 - **Test with broken data, not only with no data.** Offline and "server error" already worked; a single empty record, a wrong clock and a damaged file did not.

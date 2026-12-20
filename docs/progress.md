@@ -189,3 +189,8 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 
 ### On GitHub (same day)
 **Done:** README with screenshots and a clone step. `main`, `develop` and all 12 version tags are public at https://github.com/revanthsaie/bengaluruPublicTransportRush.
+
+### New licence (same day)
+**Done:** the code moved from MIT to its own licence ([LICENSE](../LICENSE)): no commercial use, the same licence for anything that includes it, and changes offered back here. The repo had been public under MIT for a short time, so the history from v0.4.1 on was rewritten to carry the new licence, and the GitHub repo was recreated. A copy someone took in that time stays under MIT.
+
+**Note:** commit IDs from v0.4.1 on changed. Dates, authors and titles did not. No lawyer has checked the licence.
