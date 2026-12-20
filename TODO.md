@@ -11,11 +11,11 @@
 
 **v0.4.1 (2026-12-19):** ready to publish: licence, data credits, separate census file.
 
-**Publishing on GitHub (public), ready to go:**
+**Publishing on GitHub (public):** [bengaluruPublicTransportRush](https://github.com/revanthsaie/bengaluruPublicTransportRush)
 - [x] Commit email hidden, whole history checked for private details
-- [ ] Create an empty public repo on github.com/new (no README, licence or .gitignore)
-- [ ] Push `main`, `develop` and the version tags
-- [ ] Add a screenshot of the Live tab to the README
+- [x] Create an empty public repo
+- [x] Push `main`, `develop` and the version tags
+- [x] Add screenshots of all three tabs to the README
 
 **v0.5.0 (released 2026-12-20):** Pulse tab, and better live buses.
 - [x] Fetch measured history, three scenes, checked by a second calculation
@@ -53,7 +53,7 @@
 - [x] Play no longer leaves Live (branch `fix/live-play`)
 - [x] Merge it into `develop`
 - [x] Merge and tag v0.7.2 (local)
-- [ ] Play today from 12 am: waits for the GitHub repo, see [BACKLOG.md](BACKLOG.md)
+- [ ] Play today from 12 am: waits for reclaim.city's OK, see [BACKLOG.md](BACKLOG.md)
 
 **Next milestone:** not chosen yet.
 

@@ -6,11 +6,28 @@ hospitals, malls, schools, colleges and neighbourhoods. Buses drive the actual
 roads, commuters follow a time-of-day gravity model, and each game starts in a
 random neighbourhood with the map opening up day by day.
 
+![The game on day 7: six bus lines drawn across central Bengaluru](docs/images/game.jpg)
+
 The **Live** tab shows where Bengaluru's real BMTC buses are, 2 to 3 minutes
 behind, with stats for nerds. The **Pulse** tab shows bus speeds and traffic
 jams, for a typical day or right now.
 
+| Live: 3,721 real buses | Pulse: bus speeds at 6 pm, the slowest hour |
+|---|---|
+| ![Live tab with every bus on the map of Bengaluru](docs/images/live.jpg) | ![Pulse tab with roads coloured by bus speed](docs/images/pulse.jpg) |
+
+Built with plain JavaScript on a canvas, without a framework or a build step.
+Python scripts prepare the map and route data. There is no hosted version yet:
+it runs on your own computer.
+
 ## Play
+
+You need Git and [conda](https://docs.conda.io/). Get the code:
+
+```bash
+git clone https://github.com/revanthsaie/bengaluruPublicTransportRush.git
+cd bengaluruPublicTransportRush
+```
 
 The game loads its map from `src/data/`, so it must be served over HTTP
 (opening the file directly won't work):

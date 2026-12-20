@@ -185,4 +185,7 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 **Where we stopped:** released as v0.7.2 (local).
 
 **Next steps:**
-1. Create the public GitHub repo, then ask reclaim.city before the hourly job is built (see BACKLOG).
+1. Ask reclaim.city before the hourly job is built (see BACKLOG).
+
+### On GitHub (same day)
+**Done:** README with screenshots and a clone step. `main`, `develop` and all 12 version tags are public at https://github.com/revanthsaie/bengaluruPublicTransportRush.
