@@ -173,9 +173,8 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 
 **Not tested:** Safari, Firefox, a real phone, and many visitors at once.
 
-**Where we stopped:** merged into `develop`, not released.
+**Where we stopped:** released as v0.7.1 (local).
 
 **Next steps:**
-1. Merge `develop` into `main` and tag v0.7.1.
-2. Before going public: the "Before a public site" list in BACKLOG.
-3. On or after 26 Dec: check that Pulse says "2 of 8 weeks".
+1. Before going public: the "Before a public site" list in BACKLOG.
+2. On or after 26 Dec: check that Pulse says "2 of 8 weeks".

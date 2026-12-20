@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.7.1 — 2026-12-20
 ### Fixed
 - The game now starts, and shows its game-over window, in browsers that block or run out of storage
 - One failed frame no longer freezes the whole page until a reload

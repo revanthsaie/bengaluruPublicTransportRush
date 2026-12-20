@@ -43,10 +43,10 @@
 - [ ] On or after 26 Dec: open Pulse and check that it says "2 of 8 weeks"
 - [x] Merge and tag v0.7.0 (local)
 
-**Stress test (2026-12-20):** is the site ready for the public?
+**v0.7.1 (released 2026-12-20):** stress test and fixes.
 - [x] Stress the game, Live and Pulse; fix what breaks (branch `fix/stress-test`)
 - [x] Merge it into `develop`
-- [ ] Merge and tag v0.7.1 (local)
+- [x] Merge and tag v0.7.1 (local)
 - [ ] Before going public: the "Before a public site" list in [BACKLOG.md](BACKLOG.md)
 
 **Next milestone:** not chosen yet.
