@@ -121,3 +121,12 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 **Next steps:**
 1. Try it, then merge into `develop`.
 2. Publish on GitHub (steps in TODO.md).
+
+## 2026-12-20 — Live buses stay on the road
+**Done:** buses in the Live tab no longer cut across bends. Checked by replaying 11 recorded feeds through the old and new code.
+
+**Where we stopped:** branch `fix/live-bus-corners`, on top of `feature/pulse-tab`. Both committed, neither merged.
+
+**Next steps:**
+1. Merge both into `develop`.
+2. Publish on GitHub (steps in TODO.md).

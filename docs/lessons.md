@@ -8,6 +8,8 @@
 
 - **A gesture nobody can see doesn't exist.** Moving a stop needed a hold that only the start screen mentioned. The first player just dragged it and got a line instead. My tests passed because they knew the trick. Make the obvious gesture work, and show what letting go will do.
 
+- **Check what is drawn, not only the path behind it.** The road finder passed its accuracy test, yet buses still cut corners: when a new position arrived mid-glide, the next glide started from a half-finished place. Replaying recorded feeds through the real drawing code showed it.
+
 - **Seeded tests must not share random numbers with sound or visuals.** Two identical builds gave different simulated games because the delivery beep drew a random pitch based on real time. With the sound off, 100 games matched exactly.
 
 - **Look at the late game, not just the numbers.** Simulated games passed while day 8 showed half a circle of empty land and unreadable labels. Take a screenshot of the hardest state before a release.

@@ -95,8 +95,10 @@ sequenceDiagram
 - **Speed** = straight line between two real positions of a bus, 20-300 s apart. Above 90 km/h is treated as a GPS jump and ignored.
 - **Standing still** = on a trip but moved less than 30 m. **Nose to tail** = same route and direction, positions taken within 60 s, at most 200 m apart, at least one of the two moving.
 - **Glide:** a bus travels from its previous real position to its newest one in about the time between the two (40-90 s, plus 8). It never goes past the newest position, so it is shown about 1 minute later than the data.
-- **Road for a glide:** nearest road to each end, then the game's A*. If that is much longer than the straight line, or no road is within 45 m, it glides straight. Looked up only for buses on screen when zoomed in. Only reads the game's road graph.
+- **Road for a glide:** up to three nearby roads at each end, joined by the game's A*; the mix with the closest roads and shortest way wins. A way may be 2.2 times the straight line plus 150 m, as long as the bus could have driven it in that time. Looked up only for buses on screen when zoomed in. Only reads the game's roads.
+- **Staying on the road:** a position within 45 m of a road is drawn on it, 3 m left of the middle. A bus that is still on its way when a new position arrives first finishes its road, so it never cuts the corner. Further than 45 m from any road, it is drawn where it really is (bus stations, depots, roads we don't have).
 - **Accuracy (1,675 hidden real positions, 2026-12-19):** the road glide passed 4 m from the real spot in a typical case and 13 m in the worst tenth; a straight line 17 m and 101 m. This checks the path, not the timing.
+- **Check after the corner fix (11 recorded feeds, 2026-12-20):** buses drawn over 25 m off the road while their real position was at one fell from 3.5% to 0.7% of the time. Of 6,017 hidden real positions, those missed by over 50 m fell from 189 to 112.
 - **Drawing:** every frame while the map moves, otherwise 4 to 30 times a second depending on zoom.
 - **Data use:** about 45 MB an hour (7.5 MB in a 10-minute test).
 - Text from the feed is escaped before it goes into the page.

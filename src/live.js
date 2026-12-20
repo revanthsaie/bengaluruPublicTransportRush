@@ -7,6 +7,7 @@
  *
  * Data: reclaim.city's open GTFS-Realtime feed (unofficial). Rules kept here:
  *   - a bus travels between its last two real positions, along the roads; never beyond the newest one
+ *   - a position within `snap` metres of a road is drawn on that road; one further away is drawn where it is
  *   - the age of the data is always on screen
  *   - everything from the feed is escaped before it goes into the page
  */
@@ -16,7 +17,10 @@ const LIVE_CFG = {
   retry: [10, 30, 60, 120, 240],  // seconds to wait after 1, 2, 3... failures in a row
   glide: [40, 90], spare: 8,      // a glide lasts as long as the gap between the two positions, within these limits, plus `spare`
   roadZoom: 0.05,                 // zoomed in closer than this, glides follow the roads (further out you can't tell)
-  snap: 45,                       // metres: a position this close to a road is taken to be on it
+  snap: 45,                       // metres: a position this close to a road is drawn on it
+  wide: 150,                      // metres: how far to look for a road when none is that close
+  detour: [2.2, 150],             // a road may be this many times the straight line, plus these metres; longer means it is the wrong one
+  keepLeft: 3,                    // metres left of the middle of the road, so buses in opposite directions don't overlap
   fresh: 5, old: 15,              // minutes: fully coloured up to `fresh`, faint after `old`
   stopped: 4,                     // minutes without a new feed before we say it has stopped
   still: 30, bunch: 200,          // metres: "standing still" and "nose to tail"
@@ -108,11 +112,15 @@ function makeLive() {
       const x = (p.longitude - LON0) * M_LON, y = (LAT0 - p.latitude) * M_LAT, at = +v.timestamp || time;
       const extra = info?.[e.id];
       let b = buses.get(e.id);
-      if (!b) { buses.set(e.id, b = { id: e.id, x, y, at, fromX: x, fromY: y, fromAt: at, glideAt: -999, glideFor: 1, road: null, kmh: null, moved: null }); fresh++; }
+      if (!b) { buses.set(e.id, b = { id: e.id, x, y, at, fromX: x, fromY: y, fromAt: at, wasX: x, wasY: y, glideAt: -999, glideFor: 1, road: null, rest: null, snap: null, kmh: null, moved: null }); fresh++; }
       else if (at > b.at) {
         const gap = at - b.at, metres = hyp(x, y, b.x, b.y), kmh = metres / gap * 3.6;
         if (gap >= 20 && gap <= 300 && kmh <= LIVE_CFG.maxKmh) { b.kmh = kmh; b.moved = metres; } else b.kmh = b.moved = null;
         const s = spot(b, t), jump = gap > 300 || hyp(x, y, s.x, s.y) > 3000;   // long silence or a GPS repair: don't fly across the city
+        // A bus still on its way first finishes the road to its previous position, so it never cuts a corner.
+        b.rest = jump || !b.road ? null : restOf(b.road.path, clamp((t - b.glideAt) / b.glideFor, 0, 1));
+        b.snap = jump || !b.road ? null : b.road.snap;
+        b.wasX = jump ? x : b.x; b.wasY = jump ? y : b.y; b.wasBearing = b.bearing; b.gap = gap;
         b.fromX = jump ? x : s.x; b.fromY = jump ? y : s.y; b.fromAt = jump ? at : s.at;
         b.glideAt = t; b.glideFor = clamp(gap, ...LIVE_CFG.glide) + LIVE_CFG.spare; b.road = null;
         b.x = x; b.y = y; b.at = at; fresh++;
@@ -134,12 +142,20 @@ function makeLive() {
    */
   function spot(b, t) {
     const k = clamp((t - b.glideAt) / b.glideFor, 0, 1), at = b.fromAt + (b.at - b.fromAt) * k;
-    const vx = b.x - b.fromX, vy = b.y - b.fromY, far = Math.hypot(vx, vy);
-    if (k === 1 || far < LIVE_CFG.still) return { x: b.fromX + vx * k, y: b.fromY + vy * k, dx: Math.sin(b.bearing), dy: -Math.cos(b.bearing), at };
-    if (!b.road) return { x: b.fromX + vx * k, y: b.fromY + vy * k, dx: vx / far, dy: vy / far, at };
-    // Along the road, shifted so that it starts and ends exactly on the real positions.
-    const { path, a, z } = b.road, p = pointAt(path, path.len * k);
-    return { x: p.x + a[0] * (1 - k) + z[0] * k, y: p.y + a[1] * (1 - k) + z[1] * k, dx: Math.cos(p.a), dy: Math.sin(p.a), at };
+    if (b.road) {
+      const { path } = b.road, p = pointAt(path, path.len * k), still = k === 1 || path.len < LIVE_CFG.still;
+      const dx = still ? Math.sin(b.bearing) : Math.cos(p.a), dy = still ? -Math.cos(b.bearing) : Math.sin(p.a);
+      const left = b.road.snap ? LIVE_CFG.keepLeft : 0;
+      return { x: p.x + dy * left, y: p.y - dx * left, dx, dy, at };
+    }
+    // No road looked up (yet): a straight line.
+    const vx = b.x - b.fromX, vy = b.y - b.fromY, far = Math.hypot(vx, vy), still = k === 1 || far < LIVE_CFG.still;
+    return { x: b.fromX + vx * k, y: b.fromY + vy * k, dx: still ? Math.sin(b.bearing) : vx / far, dy: still ? -Math.cos(b.bearing) : vy / far, at };
+  }
+  /** The points of a path that are still ahead at fraction k, starting with the place at k. */
+  function restOf(path, k) {
+    const d = path.len * k, p = pointAt(path, d);
+    return [[p.x, p.y], ...path.pts.filter((_, i) => path.cum[i] > d)];
   }
 
   // ---------- Finding the road a bus took ----------
@@ -149,8 +165,8 @@ function makeLive() {
     if (gridSize !== EDGES.length) {                               // first use, or the game split a road
       grid = new Map(); gridSize = EDGES.length;
       EDGES.forEach((E, e) => {
-        for (let i = Math.floor((E.x0 - LIVE_CFG.snap) / CELL); i <= Math.floor((E.x1 + LIVE_CFG.snap) / CELL); i++)
-          for (let j = Math.floor((E.y0 - LIVE_CFG.snap) / CELL); j <= Math.floor((E.y1 + LIVE_CFG.snap) / CELL); j++) {
+        for (let i = Math.floor((E.x0 - LIVE_CFG.wide) / CELL); i <= Math.floor((E.x1 + LIVE_CFG.wide) / CELL); i++)
+          for (let j = Math.floor((E.y0 - LIVE_CFG.wide) / CELL); j <= Math.floor((E.y1 + LIVE_CFG.wide) / CELL); j++) {
             const key = `${i},${j}`; if (!grid.has(key)) grid.set(key, []);
             grid.get(key).push(e);
           }
@@ -158,20 +174,25 @@ function makeLive() {
     }
     return grid.get(`${Math.floor(x / CELL)},${Math.floor(y / CELL)}`) || [];
   }
-  /** Nearest road point. Roads that cross the direction of travel (dx, dy) count as further away. */
-  function snapTo(x, y, dx, dy) {
-    let top = null, least = LIVE_CFG.snap;
+  /**
+   * The few best road points for a position, best first. Roads that cross the direction of travel
+   * (dx, dy) count as further away, but are never ruled out: on a bend the direction can be off.
+   */
+  function snapsAt(x, y, dx, dy) {
+    const byRoad = new Map();
     for (const e of roadsNear(x, y)) {
       const c = EDGES[e].coords;
       for (let q = 0; q + 3 < c.length; q += 2) {
         const sx = c[q + 2] - c[q], sy = c[q + 3] - c[q + 1], len = Math.hypot(sx, sy);
         if (!len) continue;
         const t = nearestT(x, y, c[q], c[q + 1], c[q + 2], c[q + 3]), px = c[q] + sx * t, py = c[q + 1] + sy * t;
-        const d = hyp(px, py, x, y) + 30 * Math.abs(sx * dy - sy * dx) / len;
-        if (d < least) { least = d; top = { e, q, x: px, y: py }; }
+        const off = hyp(px, py, x, y), cost = off + 30 * Math.abs(sx * dy - sy * dx) / len;
+        const rank = cost + (off < LIVE_CFG.snap ? 0 : 1000);        // a piece of the road close by beats a better angle further off
+        if (off < LIVE_CFG.wide && rank < (byRoad.get(e)?.rank ?? Infinity)) byRoad.set(e, { e, q, x: px, y: py, off, cost, rank, of: EDGES.length });
       }
     }
-    return top;
+    const all = [...byRoad.values()].sort((a, b) => a.cost - b.cost), near = all.filter(r => r.off < LIVE_CFG.snap);
+    return (near.length ? near : all).slice(0, 3);
   }
   /** Points along a road from a spot on it to its end `node` (not including the spot). */
   function toEnd(s, node) {
@@ -181,42 +202,68 @@ function makeLive() {
     return out;
   }
   const length = pts => { let l = 0; for (let i = 1; i < pts.length; i++) l += hyp(...pts[i], ...pts[i - 1]); return l; };
-  /** The road between two places, or null when there is no sensible one (then the glide is a straight line). */
-  function roadBetween(x0, y0, x1, y1, dir1) {
-    const far = hyp(x0, y0, x1, y1), dx = (x1 - x0) / far, dy = (y1 - y0) / far;
-    const A = snapTo(x0, y0, dx, dy), Z = snapTo(x1, y1, ...dir1);
-    if (!A || !Z) return null;
-    let pts = null;
+  /** The way along the roads from road point A to road point Z, or null if it is longer than `most` metres. */
+  function wayBetween(A, Z, most) {
     if (A.e === Z.e) {
-      const c = EDGES[A.e].coords, mid = [], fwd = A.q < Z.q;
-      if (fwd) for (let q = A.q + 2; q <= Z.q; q += 2) mid.push([c[q], c[q + 1]]);
+      const c = EDGES[A.e].coords, mid = [];
+      if (A.q < Z.q) for (let q = A.q + 2; q <= Z.q; q += 2) mid.push([c[q], c[q + 1]]);
       else for (let q = A.q; q > Z.q; q -= 2) mid.push([c[q], c[q + 1]]);
-      pts = [[A.x, A.y], ...mid, [Z.x, Z.y]];
-    } else {
-      let least = Infinity;
-      for (const s of [EDGES[A.e].a, EDGES[A.e].b]) for (const t of [EDGES[Z.e].a, EDGES[Z.e].b]) {
-        if (far > 200 && hyp(x0, y0, NX[s], NY[s]) + hyp(NX[s], NY[s], NX[t], NY[t]) + hyp(NX[t], NY[t], x1, y1) > 2 * far + 200) continue;
-        const r = routeNodes(s, t); if (!r) continue;
-        const way = [[A.x, A.y], ...toEnd(A, s)];
-        for (const [from, ei] of r.steps) {
-          const c = EDGES[ei].coords, m = c.length / 2, fwd = EDGES[ei].a === from;
-          for (let q = 1; q < m; q++) { const k = fwd ? q : m - 1 - q; way.push([c[2 * k], c[2 * k + 1]]); }
-        }
-        way.push(...toEnd(Z, t).reverse(), [Z.x, Z.y]);
-        const l = length(way); if (l < least) { least = l; pts = way; }
-      }
+      const way = [[A.x, A.y], ...mid, [Z.x, Z.y]];
+      return length(way) <= most ? way : null;
     }
-    if (!pts || length(pts) > 1.35 * far + 80) return null;
-    pts = pts.filter((p, i) => !i || hyp(...p, ...pts[i - 1]) > 0.5);
-    return pts.length < 2 ? null : { path: makePath(pts), a: [x0 - A.x, y0 - A.y], z: [x1 - Z.x, y1 - Z.y] };
+    let best = null;
+    for (const s of [EDGES[A.e].a, EDGES[A.e].b]) for (const t of [EDGES[Z.e].a, EDGES[Z.e].b]) {
+      if (hyp(A.x, A.y, NX[s], NY[s]) + hyp(NX[s], NY[s], NX[t], NY[t]) + hyp(NX[t], NY[t], Z.x, Z.y) > most) continue;
+      const r = routeNodes(s, t); if (!r) continue;
+      const way = [[A.x, A.y], ...toEnd(A, s)];
+      for (const [from, ei] of r.steps) {
+        const c = EDGES[ei].coords, m = c.length / 2, fwd = EDGES[ei].a === from;
+        for (let q = 1; q < m; q++) { const k = fwd ? q : m - 1 - q; way.push([c[2 * k], c[2 * k + 1]]); }
+      }
+      way.push(...toEnd(Z, t).reverse(), [Z.x, Z.y]);
+      const l = length(way); if (l <= most) { most = l; best = way; }
+    }
+    return best;
+  }
+  /**
+   * The road a bus took between two real positions: the mix of nearby roads and shortest way that fits best.
+   * Positions are { x, y, dir: [dx, dy], snap? }, where `snap` is the road point it was last drawn at.
+   * Returns { way, snap }, or null when no sensible road joins them.
+   */
+  function roadBetween(p, q, gap = 300) {
+    const far = hyp(p.x, p.y, q.x, q.y), most = Math.min(LIVE_CFG.detour[0] * far + LIVE_CFG.detour[1], LIVE_CFG.maxKmh / 3.6 * gap + 100);
+    const starts = snapsAt(p.x, p.y, ...p.dir), ends = snapsAt(q.x, q.y, ...q.dir);
+    // Carry on from where it is drawn, if that works out and the game has not split that road since.
+    if (p.snap && p.snap.of === EDGES.length) starts.unshift({ ...p.snap, cost: 0 });
+    let best = null, least = Infinity;
+    for (const A of starts) for (const Z of ends) {
+      const base = 2 * (A.cost + Z.cost);
+      if (base + hyp(A.x, A.y, Z.x, Z.y) >= least) continue;
+      const way = wayBetween(A, Z, most); if (!way) continue;
+      const cost = base + length(way);
+      if (cost < least) { least = cost; best = { way, snap: Z }; }
+    }
+    return best;
+  }
+  /** Work out the whole line a bus is drawn along until its next position arrives. */
+  function findRoad(b) {
+    const dir = a => [Math.sin(a), -Math.cos(a)], moved = hyp(b.x, b.y, b.wasX, b.wasY);
+    const to = { x: b.x, y: b.y, dir: dir(b.bearing) }, from = { x: b.wasX, y: b.wasY, dir: dir(b.wasBearing ?? b.bearing), snap: b.snap };
+    const found = moved >= LIVE_CFG.still ? roadBetween(from, to, b.gap) : null;
+    const snap = found ? found.snap : snapsAt(to.x, to.y, ...to.dir)[0], onRoad = snap && snap.off < LIVE_CFG.snap;
+    // Really away from every road we know: go there at the end, but use the roads until then.
+    const pts = [...(b.rest || [[b.fromX, b.fromY]]), ...(found ? found.way : []), onRoad ? [snap.x, snap.y] : [b.x, b.y]]
+      .filter((p, i, all) => !i || hyp(...p, ...all[i - 1]) > 0.5);
+    if (pts.length < 2) pts.push(pts[0]);
+    return { path: makePath(pts), snap: onRoad ? snap : null };
   }
   /** Look up the road for buses on screen, a few per frame, so drawing never stutters. */
   function findRoads(list, t) {
     const until = performance.now() + 4;
     for (const b of list) {
+      if (b.road || (!b.onTrip && hyp(b.x, b.y, b.wasX, b.wasY) < LIVE_CFG.still)) continue;   // parked: leave it in its depot
       if (performance.now() > until) { roadsLeft = true; return; }
-      if (b.road === null && t < b.glideAt + b.glideFor && hyp(b.x, b.y, b.fromX, b.fromY) >= LIVE_CFG.still)
-        b.road = roadBetween(b.fromX, b.fromY, b.x, b.y, [Math.sin(b.bearing), -Math.cos(b.bearing)]) ?? false;
+      b.road = findRoad(b);
     }
     roadsLeft = false;
   }

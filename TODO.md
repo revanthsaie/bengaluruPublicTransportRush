@@ -21,7 +21,8 @@
 - [x] Fetch measured history, three scenes, checked by a second calculation
 - [x] Merge into `develop`
 - [x] Make it a third tab in the main screen, in the game's style
-- [ ] Merge the tab version into `develop` (needs your OK)
+- [x] Keep live buses on the road through bends
+- [ ] Merge the tab version and the bend fix into `develop` (needs your OK)
 
 **Next milestone:** not chosen yet.
 
