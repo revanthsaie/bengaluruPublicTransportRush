@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.7.0 — 2026-12-20
 ### Changed
 - Pulse tab: "typical" is now a rolling window of up to 8 weeks instead of one fixed week. The page adds a 7-day copy each week you open it
 - Pulse tab, Live: the city's usual speed comes from the same window as the roads' usual speeds

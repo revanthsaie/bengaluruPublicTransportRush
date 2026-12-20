@@ -37,11 +37,11 @@
 - [x] Merge it into `develop`
 - [x] Merge and tag v0.6.0 (local)
 
-**After v0.6.0:**
+**v0.7.0 (released 2026-12-20):** typical speeds from a rolling window.
 - [x] Typical speeds from a rolling window of up to 8 weeks
 - [x] Merge it into `develop`
 - [ ] On or after 26 Dec: open Pulse and check that it says "2 of 8 weeks"
-- [ ] Release to `main` as v0.7.0 (needs your OK)
+- [x] Merge and tag v0.7.0 (local)
 
 **Next milestone:** not chosen yet.
 
