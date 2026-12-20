@@ -51,7 +51,7 @@
 
 **Pulse Live and Play (2026-12-20)**
 - [x] Play no longer leaves Live (branch `fix/live-play`)
-- [ ] Merge it into `develop`
+- [x] Merge it into `develop`
 - [ ] Play today from 12 am: waits for the GitHub repo, see [BACKLOG.md](BACKLOG.md)
 
 **Next milestone:** not chosen yet.

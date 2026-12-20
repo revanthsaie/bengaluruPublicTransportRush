@@ -182,8 +182,7 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 ### Play in Pulse Live (same day)
 **Done:** Play, the arrow keys and the timeline no longer switch Live to Typical. Today's earlier hours can't be shown yet: the source only gives the last 60 minutes, so they have to be saved as they happen.
 
-**Where we stopped:** branch `fix/live-play`, committed, not merged.
+**Where we stopped:** merged into `develop`, not released.
 
 **Next steps:**
-1. Merge `fix/live-play` into `develop`.
-2. Create the public GitHub repo, then ask reclaim.city before the hourly job is built (see BACKLOG).
+1. Create the public GitHub repo, then ask reclaim.city before the hourly job is built (see BACKLOG).
