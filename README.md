@@ -33,7 +33,7 @@ python src/pipeline/build_city.py
 Pulls from OpenStreetMap's Overpass API (retries with backoff and mirrors if busy).
 Also downloads the ward population file once into `data_raw/` (git-ignored).
 
-Real route numbers for the Live tab (run again if many live buses show no number):
+Real route numbers and route lines for the Live tab (run again if many live buses show none):
 
 ```bash
 python src/pipeline/bmtc_routes.py
@@ -53,7 +53,8 @@ python src/pipeline/bmtc_routes.py
 ## Live tab
 - **▲** is a bus on a trip, **●** one that is waiting. Faint means its position is old.
 - Buses glide along the roads between their last two real positions.
-- Click a bus for its route, speed and the age of its position. The small ring is its newest real position.
+- Click a bus to highlight its route: strong purple is still to come, pale is already passed. Click empty map to clear it.
+- The panel shows its route number, speed and the age of its position. The small ring is its newest real position.
 - Type a route number (500-D, or 500d) to see only that route. Click a bar under "Busiest routes" to do the same.
 - The game stands still while you look. Nothing is requested when the tab is closed or hidden.
 

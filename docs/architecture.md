@@ -99,6 +99,7 @@ sequenceDiagram
 - **Staying on the road:** a position within 45 m of a road is drawn on it, 3 m left of the middle. A bus that is still on its way when a new position arrives first finishes its road, so it never cuts the corner. Further than 45 m from any road, it is drawn where it really is (bus stations, depots, roads we don't have).
 - **Accuracy (1,675 hidden real positions, 2026-12-19):** the road glide passed 4 m from the real spot in a typical case and 13 m in the worst tenth; a straight line 17 m and 101 m. This checks the path, not the timing.
 - **Check after the corner fix (11 recorded feeds, 2026-12-20):** buses drawn over 25 m off the road while their real position was at one fell from 3.5% to 0.7% of the time. Of 6,017 hidden real positions, those missed by over 50 m fell from 189 to 112.
+- **Route of a clicked bus:** the first part of the live trip id leads to the official path in `data/bmtc_paths.json` (9,242 paths, 3.9 MB, read at the first click). Extra trips that are not in the timetable get the usual path of their route, in the direction the bus is heading, and the panel says "Usual route". A bus more than 250 m from its path is shown as away from it. On 2026-12-20 all 2,855 buses on a trip had a path and 97% were within 250 m of it.
 - **Drawing:** every frame while the map moves, otherwise 4 to 30 times a second depending on zoom.
 - **Data use:** about 45 MB an hour (7.5 MB in a 10-minute test).
 - Text from the feed is escaped before it goes into the page.

@@ -130,3 +130,12 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 **Next steps:**
 1. Release `develop` to `main` as v0.5.0.
 2. Publish on GitHub (steps in TODO.md).
+
+## 2026-12-20 — Route of a clicked bus
+**Done:** clicking a live bus highlights its official route. The path file comes from the same BMTC timetable as the route numbers.
+
+**Where we stopped:** branch `feature/bus-route-highlight`, committed, not merged.
+
+**Next steps:**
+1. Merge into `develop`, then release `develop` to `main` as v0.5.0.
+2. Publish on GitHub (steps in TODO.md).

@@ -23,6 +23,8 @@
 - [x] Make it a third tab in the main screen, in the game's style
 - [x] Keep live buses on the road through bends
 - [x] Merge the tab version and the bend fix into `develop`
+- [x] Click a live bus to highlight its route
+- [ ] Merge the route highlight into `develop` (needs your OK)
 
 **Next milestone:** not chosen yet.
 

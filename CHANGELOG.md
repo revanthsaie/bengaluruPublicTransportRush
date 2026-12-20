@@ -4,6 +4,7 @@
 ### Added
 - **Pulse tab:** Bengaluru's bus speeds, reach and traffic jams by hour, from measured history, on the game's own map
 - `src/pipeline/bus_pulse.py` fetches that history into a git-ignored file
+- Live tab: click a bus to highlight its route, with the part still to come standing out
 ### Fixed
 - Live tab: buses no longer cut across bends and blocks; they stay on the road between two real positions
 

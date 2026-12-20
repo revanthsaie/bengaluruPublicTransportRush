@@ -9,6 +9,7 @@
  *   - a bus travels between its last two real positions, along the roads; never beyond the newest one
  *   - a position within `snap` metres of a road is drawn on that road; one further away is drawn where it is
  *   - the age of the data is always on screen
+ *   - a clicked bus shows the official path of its trip, which a diverted bus may not be following
  *   - everything from the feed is escaped before it goes into the page
  */
 const FEED = 'https://maps.reclaim.city/bengaluru/rt/';
@@ -23,6 +24,8 @@ const LIVE_CFG = {
   keepLeft: 3,                    // metres left of the middle of the road, so buses in opposite directions don't overlap
   fresh: 5, old: 15,              // minutes: fully coloured up to `fresh`, faint after `old`
   stopped: 4,                     // minutes without a new feed before we say it has stopped
+  offRoute: 250,                  // metres: further than this from its route, a bus is not following it
+  routeColour: '#7c3aed',
   still: 30, bunch: 200,          // metres: "standing still" and "nose to tail"
   maxKmh: 90,                     // faster than this between two positions is a GPS jump
 };
@@ -34,6 +37,8 @@ function makeLive() {
   let shown = null;               // Set of route ids to show, or null for all
   let oneRoute = false;           // true when `shown` is a single route number, so labels would only repeat it
   let picked = null;              // id of the clicked bus
+  let book = null;                // route paths, read at the first click on a bus: see find_paths in bmtc_routes.py
+  let way = null;                 // path of the clicked bus: { key, path, usual }, where `path` is null when BMTC's list has none
   let nextAt = 0;                 // when the next request is due
   let timer = 0, clock = 0, ctl = null, isOpen = false;
   const feed = { time: 0, asked: 0, ok: 0, failed: 0, inRow: 0, bytes: 0, rates: [] };
@@ -128,6 +133,7 @@ function makeLive() {
       b.bearing = (p.bearing ?? 0) * Math.PI / 180;
       b.onTrip = !!v.trip;
       if (extra) { b.way = extra.working || ''; b.status = extra.status; b.service = extra.service; b.ac = extra.ac; }
+      b.trip = v.trip?.tripId || '';
       b.route = v.trip?.routeId || (b.way || '').split('~')[0];
       seen.add(e.id);
     }
@@ -269,6 +275,64 @@ function makeLive() {
   }
   let roadsLeft = false;
 
+  // ---------- Route of the clicked bus ----------
+  /** Unpack a path (Google's encoded polyline format) into map points. */
+  function unpack(text) {
+    const pts = []; let at = 0, lat = 0, lon = 0;
+    const step = () => { let v = 0, shift = 0, c; do { c = text.charCodeAt(at++) - 63; v |= (c & 31) << shift; shift += 5; } while (c >= 32); return v & 1 ? ~(v >> 1) : v >> 1; };
+    while (at < text.length) { lat += step(); lon += step(); pts.push([(lon / 1e5 - LON0) * M_LON, (LAT0 - lat / 1e5) * M_LAT]); }
+    return pts;
+  }
+  /**
+   * The path of a bus's trip, or null while it is unknown. Remembers only the last one. An extra trip
+   * that is not in the timetable gets the usual path of its route, in the direction the bus is heading.
+   */
+  function wayOf(b) {
+    if (!book || !b?.onTrip) return null;
+    const key = b.id + b.trip; if (way?.key === key) return way.path;
+    const first = b.trip.split(':')[0], load = id => makePath(unpack(book.paths[id]));
+    const id = book.paths[first] ? first : book.other[first];
+    way = { key, path: id && book.paths[id] ? load(id) : null, usual: false };
+    if (!way.path) {
+      const s = spot(b, performance.now() / 1000); let least = Infinity;
+      for (const path of (book.usual[b.route] || []).filter(i => book.paths[i]).map(load)) {
+        const fit = along(path, s)?.cost ?? 1e6;
+        if (fit < least) { least = fit; way.path = path; way.usual = true; }
+      }
+    }
+    return way.path;
+  }
+  /**
+   * How far along its path a bus is ({ d: metres, cost: how badly it fits }), or null when it is nowhere near it. Where a route uses a
+   * road twice, the stretch that runs the way the bus is heading wins.
+   */
+  function along(path, s) {
+    let best = null;
+    for (let i = 1; i < path.pts.length; i++) {
+      const [x0, y0] = path.pts[i - 1], [x1, y1] = path.pts[i], len = path.cum[i] - path.cum[i - 1]; if (!len) continue;
+      const k = nearestT(s.x, s.y, x0, y0, x1, y1), gap = hyp(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, s.x, s.y);
+      if (gap > LIVE_CFG.offRoute) continue;
+      const cost = gap + 60 * (1 - ((x1 - x0) * s.dx + (y1 - y0) * s.dy) / len);
+      if (cost < (best?.cost ?? Infinity)) best = { cost, d: path.cum[i - 1] + len * k };
+    }
+    return best;
+  }
+  /** Draw the route: strong where the bus still has to go, pale where it has been, a dot at each end. */
+  function drawWay(g, path, s) {
+    const here = along(path, s)?.d ?? null, w = clamp(2.5 + Math.log2(cam.s / 0.02) * 0.9, 3, 8), p = here === null ? null : pointAt(path, here);
+    const line = pts => { g.beginPath(); pts.forEach(([x, y], i) => { const [a, b] = W2S(x, y); i ? g.lineTo(a, b) : g.moveTo(a, b); }); };
+    const stroke = (pts, colour) => { line(pts); g.lineWidth = w + 3; g.strokeStyle = '#fff'; g.stroke(); line(pts); g.lineWidth = w; g.strokeStyle = colour; g.stroke(); };
+    g.lineJoin = g.lineCap = 'round';
+    if (p) stroke([...path.pts.filter((_, i) => path.cum[i] < here), [p.x, p.y]], '#d3bdf3');
+    stroke(p ? [[p.x, p.y], ...path.pts.filter((_, i) => path.cum[i] > here)] : path.pts, LIVE_CFG.routeColour);
+    for (const [end, fill] of [[path.pts[0], '#fff'], [path.pts[path.pts.length - 1], LIVE_CFG.routeColour]]) {
+      const [x, y] = W2S(...end);
+      g.beginPath(); g.arc(x, y, w * 0.5 + 4, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill();
+      g.beginPath(); g.arc(x, y, w * 0.5 + 2, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); g.lineWidth = 2.5; g.strokeStyle = LIVE_CFG.routeColour; g.stroke();
+    }
+    g.lineCap = 'butt';
+  }
+
   // ---------- Map ----------
   const visible = b => onMap(b) && (!shown || shown.has(b.route));   // beyond our map there are no roads to show them on
   const sizeNow = () => clamp(4 + Math.log2(cam.s / 0.02) * 1.6, 2.8, 13) * (shown ? 1.25 : 1);
@@ -291,16 +355,19 @@ function makeLive() {
   /** Arrows for buses on a trip, dots for waiting ones; faint when the position is old. */
   function draw(g) {
     const t = performance.now() / 1000, now = nowS(), z = sizeNow(), groups = new Map(), labels = [], onScreen = [];
+    const chosen = picked && buses.get(picked), path = wayOf(chosen);
+    if (path) drawWay(g, path, spot(chosen, t));
     for (const b of buses.values()) {
       if (!visible(b)) continue;
       const s = spot(b, t), [x, y] = W2S(s.x, s.y);
       if (x < -20 || y < -20 || x > VW + 20 || y > VH + 20) continue;
       const age = (now - b.at) / 60, fade = age <= LIVE_CFG.fresh ? 1 : age <= LIVE_CFG.old ? 0.5 : 0.22;
-      const key = `${b.onTrip ? 1 : 0}|${fade}`;
+      const other = path && b.route !== chosen.route;               // with a route highlighted, the rest step back
+      const key = `${b.onTrip ? 1 : 0}|${other ? Math.min(fade, 0.3) : fade}`;
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push([x, y, s]);
       onScreen.push(b);
-      if (b.onTrip) labels.push([x, y, b]);
+      if (b.onTrip && !other) labels.push([x, y, b]);
     }
     if (cam.s >= LIVE_CFG.roadZoom) findRoads(onScreen, t); else roadsLeft = false;
     g.lineJoin = 'round';
@@ -353,7 +420,7 @@ function makeLive() {
     }
     return best;
   }
-  function pick(p) { picked = busAt(p)?.id ?? null; renderPick(); }
+  function pick(p) { picked = busAt(p)?.id ?? null; if (picked) loadPaths(); renderPick(); }
 
   // ---------- Panel ----------
   $('live').innerHTML = `<div class="head" id="lvHead">Finding buses…</div><div class="sub" id="lvSub"></div>
@@ -378,6 +445,14 @@ function makeLive() {
         ctl ? 'updating…' : `next in ${Math.max(0, Math.ceil(nextAt - now))} s`}<br>▲ on a trip · ● waiting · faint: old position`;
   }
 
+  /** What the highlighted route shows, or why there is none. */
+  function wayText(b) {
+    if (!b.onTrip) return '<br>No route to show between trips';
+    if (!book) return pathsFailed ? "<br>Can't load the route lines" : '<br>Loading its route…';
+    const path = wayOf(b); if (!path) return '<br>No route line for this trip';
+    const here = along(path, spot(b, performance.now() / 1000))?.d ?? null, km = m => (m / 1000).toFixed(m < 9950 ? 1 : 0);
+    return `<br><span style="color:${LIVE_CFG.routeColour}">━</span> ${way.usual ? 'Usual route' : 'Route'}: ${km(path.len)} km, ${here === null ? 'but this bus is away from it now' : `about ${km(path.len - here)} km to go`}`;
+  }
   /** Details of the clicked bus. */
   function renderPick() {
     const el = $('lvPick'), b = picked && buses.get(picked);
@@ -387,7 +462,7 @@ function makeLive() {
       : b.status === 'waiting_for_next_trip' ? 'Waiting for its next trip' : 'Not on a trip';
     el.innerHTML = `<div class="pick"><b>${esc(r ? r[0] : 'Route not known')}</b><br>${r ? esc(r[1]) + '<br>' : ''}
       ${state}<br>${esc(b.service || 'Type not given')}${b.ac && !/AC/.test(b.service || '') ? ' · AC' : ''} · ${esc(b.id)}<br>
-      Newest real position: ${ageText(nowS() - b.at)} old${hyp(b.x, b.y, b.fromX, b.fromY) >= LIVE_CFG.still ? ' (small ring)' : ''}${r ? `<br><button data-route="${esc(r[0])}" style="margin-top:6px">${only ? 'Show all routes' : `Show only ${esc(r[0])}`}</button>` : ''}</div>`;
+      Newest real position: ${ageText(nowS() - b.at)} old${hyp(b.x, b.y, b.fromX, b.fromY) >= LIVE_CFG.still ? ' (small ring)' : ''}${wayText(b)}${r ? `<br><button data-route="${esc(r[0])}" style="margin-top:6px">${only ? 'Show all routes' : `Show only ${esc(r[0])}`}</button>` : ''}</div>`;
   }
 
   /** Buses of one route and direction within 200 m of each other. Pairs where both stand still are likely parked, so they don't count. */
@@ -466,6 +541,10 @@ function makeLive() {
   const loadNames = () => named ??= fetch('data/bmtc_routes.json').then(r => r.json())
     .then(d => { routes = d.routes; if (buses.size) renderStats(); }).catch(() => { named = null; });
 
+  let asking = null, pathsFailed = false;   // route paths are 3.9 MB, so they are read at the first click on a bus
+  const loadPaths = () => asking ??= fetch('data/bmtc_paths.json').then(r => r.json())
+    .then(d => { book = d; pathsFailed = false; }).catch(() => { asking = null; pathsFailed = true; }).then(renderPick);
+
   return {
     area, needsDraw, draw, pick,
     hover: p => p && busAt(p) ? 'pointer' : '',
@@ -476,6 +555,6 @@ function makeLive() {
       resume();
     },
     close() { isOpen = false; clearTimeout(timer); clearInterval(clock); if (ctl) { ctl.abort(); ctl = null; feed.asked = 0; } },
-    state: { buses, feed, spot, roadBetween, get shown() { return shown; }, get picked() { return picked; } },   // for checking from the console
+    state: { wayOf, along, buses, feed, spot, roadBetween, get shown() { return shown; }, get picked() { return picked; } },   // for checking from the console
   };
 }
