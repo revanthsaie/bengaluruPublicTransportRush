@@ -29,7 +29,8 @@
 
 **After v0.5.0:**
 - [x] Live map reaches the airport
-- [ ] Merge it into `develop` (needs your OK)
+- [x] Merge it into `develop`
+- [ ] Release to `main` as v0.5.1 (needs your OK)
 
 **Next milestone:** not chosen yet.
 
