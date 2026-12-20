@@ -24,7 +24,8 @@
 - [x] Keep live buses on the road through bends
 - [x] Merge the tab version and the bend fix into `develop`
 - [x] Click a live bus to highlight its route
-- [ ] Merge the route highlight into `develop` (needs your OK)
+- [x] Merge the route highlight into `develop`
+- [ ] Release to `main` as v0.5.0 (needs your OK)
 
 **Next milestone:** not chosen yet.
 
