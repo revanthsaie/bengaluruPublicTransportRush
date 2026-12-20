@@ -17,7 +17,7 @@
 - [ ] Push `main`, `develop` and the version tags
 - [ ] Add a screenshot of the Live tab to the README
 
-**Bus pulse (2026-12-19):** merged into `develop`, not released yet.
+**v0.5.0 (released 2026-12-20):** Pulse tab, and better live buses.
 - [x] Fetch measured history, three scenes, checked by a second calculation
 - [x] Merge into `develop`
 - [x] Make it a third tab in the main screen, in the game's style
@@ -25,7 +25,7 @@
 - [x] Merge the tab version and the bend fix into `develop`
 - [x] Click a live bus to highlight its route
 - [x] Merge the route highlight into `develop`
-- [ ] Release to `main` as v0.5.0 (needs your OK)
+- [x] Merge and tag v0.5.0 (local)
 
 **Next milestone:** not chosen yet.
 

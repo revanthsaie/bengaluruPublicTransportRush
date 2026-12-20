@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.5.0 — 2026-12-20
 ### Added
 - **Pulse tab:** Bengaluru's bus speeds, reach and traffic jams by hour, from measured history, on the game's own map
 - `src/pipeline/bus_pulse.py` fetches that history into a git-ignored file
