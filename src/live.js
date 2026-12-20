@@ -3,7 +3,7 @@
  * The Live tab: Bengaluru's real BMTC buses on the game's map, plus "stats for nerds".
  *
  * Loaded by index.html the first time the tab is opened, and uses its map, camera and
- * helpers (W2S, BOUNDS, cam, clamp, hyp, $). The game never depends on this file.
+ * helpers (W2S, WIDE, cam, clamp, hyp, $). The game never depends on this file.
  *
  * Data: reclaim.city's open GTFS-Realtime feed (unofficial). Rules kept here:
  *   - a bus travels between its last two real positions, along the roads; never beyond the newest one
@@ -17,6 +17,7 @@ const LIVE_CFG = {
   every: 30, first: 15,           // seconds between requests (the feed asks for 15-30 s); `first` until buses start moving
   retry: [10, 30, 60, 120, 240],  // seconds to wait after 1, 2, 3... failures in a row
   glide: [40, 90], spare: 8,      // a glide lasts as long as the gap between the two positions, within these limits, plus `spare`
+  reveal: 21500,                  // metres shown around the centre at first: as far as the airport
   roadZoom: 0.05,                 // zoomed in closer than this, glides follow the roads (further out you can't tell)
   snap: 45,                       // metres: a position this close to a road is drawn on it
   wide: 150,                      // metres: how far to look for a road when none is that close
@@ -43,11 +44,13 @@ function makeLive() {
   let timer = 0, clock = 0, ctl = null, isOpen = false;
   const feed = { time: 0, asked: 0, ok: 0, failed: 0, inRow: 0, bytes: 0, rates: [] };
 
-  const R = Math.max(BOUNDS.x1, -BOUNDS.x0, BOUNDS.y1, -BOUNDS.y0);
+  const { NX, NY, EDGES, half } = WIDE;                          // the wider map, not the game's
+  const R = Math.min(LIVE_CFG.reveal, half);
   // On wide screens the panel covers the left side, so aim a little to the west: the city then sits beside it.
+  // On phones it covers the top, so aim north: the city then sits below it.
   const panel = () => VW > 640 ? Math.max(0, Math.min(300, VW - (VH - 150))) / 2 / (Math.min(VW, VH - 150) / (2 * R * 1.06)) : 0;
-  const area = { get centre() { return { x: -panel(), y: 0 }; }, reveal: R, revealShown: R, zoomed: false };
-  const onMap = b => b.x >= BOUNDS.x0 && b.x <= BOUNDS.x1 && b.y >= BOUNDS.y0 && b.y <= BOUNDS.y1;
+  const area = { get centre() { return { x: -panel(), y: VW > 640 ? 0 : -80 / (Math.min(VW, VH - 150) / (2 * R * 1.06)) }; }, reveal: R, revealShown: R, reach: half, zoomed: false };
+  const onMap = b => Math.max(Math.abs(b.x), Math.abs(b.y)) <= half;
 
   const [LON0, LAT0] = DATA.origin, M_LAT = 110574, M_LON = 111320 * Math.cos(LAT0 * Math.PI / 180);   // as in build_city.py
   const nowS = () => Date.now() / 1000;
@@ -165,11 +168,11 @@ function makeLive() {
   }
 
   // ---------- Finding the road a bus took ----------
-  // Only reads the game's road graph. Roads are indexed in a grid, as there are 25,000 of them.
-  const CELL = 400; let grid = null, gridSize = 0;
+  // Roads are indexed in a grid, as there are 30,000 of them.
+  const CELL = 400; let grid = null;
   function roadsNear(x, y) {
-    if (gridSize !== EDGES.length) {                               // first use, or the game split a road
-      grid = new Map(); gridSize = EDGES.length;
+    if (!grid) {
+      grid = new Map();
       EDGES.forEach((E, e) => {
         for (let i = Math.floor((E.x0 - LIVE_CFG.wide) / CELL); i <= Math.floor((E.x1 + LIVE_CFG.wide) / CELL); i++)
           for (let j = Math.floor((E.y0 - LIVE_CFG.wide) / CELL); j <= Math.floor((E.y1 + LIVE_CFG.wide) / CELL); j++) {
@@ -194,7 +197,7 @@ function makeLive() {
         const t = nearestT(x, y, c[q], c[q + 1], c[q + 2], c[q + 3]), px = c[q] + sx * t, py = c[q + 1] + sy * t;
         const off = hyp(px, py, x, y), cost = off + 30 * Math.abs(sx * dy - sy * dx) / len;
         const rank = cost + (off < LIVE_CFG.snap ? 0 : 1000);        // a piece of the road close by beats a better angle further off
-        if (off < LIVE_CFG.wide && rank < (byRoad.get(e)?.rank ?? Infinity)) byRoad.set(e, { e, q, x: px, y: py, off, cost, rank, of: EDGES.length });
+        if (off < LIVE_CFG.wide && rank < (byRoad.get(e)?.rank ?? Infinity)) byRoad.set(e, { e, q, x: px, y: py, off, cost, rank });
       }
     }
     const all = [...byRoad.values()].sort((a, b) => a.cost - b.cost), near = all.filter(r => r.off < LIVE_CFG.snap);
@@ -220,7 +223,7 @@ function makeLive() {
     let best = null;
     for (const s of [EDGES[A.e].a, EDGES[A.e].b]) for (const t of [EDGES[Z.e].a, EDGES[Z.e].b]) {
       if (hyp(A.x, A.y, NX[s], NY[s]) + hyp(NX[s], NY[s], NX[t], NY[t]) + hyp(NX[t], NY[t], Z.x, Z.y) > most) continue;
-      const r = routeNodes(s, t); if (!r) continue;
+      const r = routeNodes(s, t, -1, -1, WIDE); if (!r) continue;
       const way = [[A.x, A.y], ...toEnd(A, s)];
       for (const [from, ei] of r.steps) {
         const c = EDGES[ei].coords, m = c.length / 2, fwd = EDGES[ei].a === from;
@@ -239,8 +242,7 @@ function makeLive() {
   function roadBetween(p, q, gap = 300) {
     const far = hyp(p.x, p.y, q.x, q.y), most = Math.min(LIVE_CFG.detour[0] * far + LIVE_CFG.detour[1], LIVE_CFG.maxKmh / 3.6 * gap + 100);
     const starts = snapsAt(p.x, p.y, ...p.dir), ends = snapsAt(q.x, q.y, ...q.dir);
-    // Carry on from where it is drawn, if that works out and the game has not split that road since.
-    if (p.snap && p.snap.of === EDGES.length) starts.unshift({ ...p.snap, cost: 0 });
+    if (p.snap) starts.unshift({ ...p.snap, cost: 0 });             // carry on from where it is drawn, if that works out
     let best = null, least = Infinity;
     for (const A of starts) for (const Z of ends) {
       const base = 2 * (A.cost + Z.cost);
@@ -387,6 +389,8 @@ function makeLive() {
       g.fillStyle = trip ? '#1a5fc4' : '#6e6e73'; g.fill();
     }
     g.globalAlpha = 1;
+    const named = [];
+    for (const [name, lon, lat] of LANDMARKS) drawLandmark(g, name, ...W2S((lon - LON0) * M_LON, (LAT0 - lat) * M_LAT), named);
     if (labels.length <= 90 && !oneRoute) {
       g.font = '600 11px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
       g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.92)'; g.fillStyle = '#1d1d1f';

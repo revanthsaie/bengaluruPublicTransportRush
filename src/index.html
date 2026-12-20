@@ -242,38 +242,46 @@ function pickWeighted(items, weightOf) {
 let BOUNDS = null;        // extent of the map data, metres
 let TYPICAL_PEOPLE = 1;   // median residents near a neighbourhood stop, city-wide
 let DATA = null, NX, NY, ADJ, EDGES, AREAS;
+// The map of the Live and Pulse tabs: the game's roads plus those around the city. A copy of its own, so the
+// game's road network never changes. `half` is how far it reaches from the centre, metres.
+let WIDE = null;          // { NX, NY, ADJ, EDGES, water, half }
 
+/** Smallest box around [x, y, x, y, ...]. */
+function boxOf(c) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let k = 0; k < c.length; k += 2) { x0 = Math.min(x0, c[k]); x1 = Math.max(x1, c[k]); y0 = Math.min(y0, c[k + 1]); y1 = Math.max(y1, c[k + 1]); }
+  return { x0, y0, x1, y1 };
+}
+const ringBox = ring => ({ ring, ...boxOf(ring) });
+/** Turn flat lists of junctions and roads into a road graph. */
+function makeGraph(flat, roads, localCost) {
+  const n = flat.length / 2, X = new Array(n), Y = new Array(n);   // plain arrays: moving a stop can add a node
+  for (let i = 0; i < n; i++) { X[i] = flat[2 * i]; Y[i] = flat[2 * i + 1]; }
+  const adj = Array.from({ length: n }, () => []);
+  const edges = roads.map(([a, b, len, cls, coords], i) => {
+    // Small streets cost extra, so buses stick to main roads unless the shortcut is worth it.
+    const cost = cls === LOCAL ? len * localCost : len;
+    adj[a].push(b, i, cost); adj[b].push(a, i, cost);
+    return { a, b, len, cls, coords, ...boxOf(coords) };
+  });
+  return { NX: X, NY: Y, ADJ: adj, EDGES: edges };
+}
 /** Turn the compact JSON into a road graph. */
 function prepCity(d) {
   DATA = d;
   const people = d.places.filter(p => p[1] === HOME).map(p => p[4]).sort((a, b) => a - b);
   TYPICAL_PEOPLE = people[people.length >> 1];
-  const flat = d.roads.nodes, n = flat.length / 2;
-  NX = new Array(n); NY = new Array(n);   // plain arrays: moving a stop can add a node
-  BOUNDS = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
-  for (let i = 0; i < n; i++) {
-    NX[i] = flat[2 * i]; NY[i] = flat[2 * i + 1];
-    BOUNDS.x0 = Math.min(BOUNDS.x0, NX[i]); BOUNDS.x1 = Math.max(BOUNDS.x1, NX[i]);
-    BOUNDS.y0 = Math.min(BOUNDS.y0, NY[i]); BOUNDS.y1 = Math.max(BOUNDS.y1, NY[i]);
-  }
-  ADJ = Array.from({ length: n }, () => []);
-  EDGES = d.roads.edges.map(([a, b, len, cls, coords], i) => {
-    // Small streets cost extra, so buses stick to main roads unless the shortcut is worth it.
-    const cost = cls === LOCAL ? len * d.roads.localCost : len;
-    ADJ[a].push(b, i, cost); ADJ[b].push(a, i, cost);
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (let k = 0; k < coords.length; k += 2) {
-      x0 = Math.min(x0, coords[k]); x1 = Math.max(x1, coords[k]);
-      y0 = Math.min(y0, coords[k + 1]); y1 = Math.max(y1, coords[k + 1]);
-    }
-    return { a, b, len, cls, coords, x0, y0, x1, y1 };
-  });
-  const box = ring => {
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (let k = 0; k < ring.length; k += 2) { x0 = Math.min(x0, ring[k]); x1 = Math.max(x1, ring[k]); y0 = Math.min(y0, ring[k + 1]); y1 = Math.max(y1, ring[k + 1]); }
-    return { ring, x0, y0, x1, y1 };
-  };
-  AREAS = { water: d.areas.water.map(box), parks: d.areas.parks.map(box) };
+  ({ NX, NY, ADJ, EDGES } = makeGraph(d.roads.nodes, d.roads.edges, d.roads.localCost));
+  BOUNDS = boxOf(d.roads.nodes);
+  AREAS = { water: d.areas.water.map(ringBox), parks: d.areas.parks.map(ringBox) };
+}
+/** Build the wider map. Without its file (or with one made for another map) the tabs show the game's map. */
+async function loadWide() {
+  let o = null;
+  try { o = await readData('outskirts'); } catch (err) { console.warn(err); }
+  const { nodes, edges, localCost } = DATA.roads;
+  if (o?.innerNodes !== nodes.length / 2) o = { nodes: [], edges: [], water: [], half: Math.max(BOUNDS.x1, -BOUNDS.x0, BOUNDS.y1, -BOUNDS.y0) };
+  WIDE = { ...makeGraph(nodes.concat(o.nodes), edges.concat(o.edges), localCost), water: AREAS.water.concat(o.water.map(ringBox)), half: o.half };
 }
 
 /** Minimal binary heap keyed by priority. */
@@ -302,22 +310,23 @@ class Heap {
 
 /**
  * A* over the road graph, never using the edges ban1/ban2 (so a bus doesn't U-turn on a chosen road).
- * Returns { steps: [[fromNode, edgeIdx], ...], cost } from s to t, or null.
+ * Returns { steps: [[fromNode, edgeIdx], ...], cost } from s to t, or null. `map` is WIDE for the Live tab.
  */
-function routeNodes(s, t, ban1 = -1, ban2 = -1) {
+function routeNodes(s, t, ban1 = -1, ban2 = -1, map = null) {
   if (s === t) return { steps: [], cost: 0 };
+  const X = map ? map.NX : NX, Y = map ? map.NY : NY, ways = map ? map.ADJ : ADJ;
   const g = new Map([[s, 0]]), prev = new Map(), heap = new Heap();
   heap.push(0, s);
   while (heap.size) {
     const [, u] = heap.pop();
     if (u === t) break;
-    const gu = g.get(u), A = ADJ[u];
+    const gu = g.get(u), A = ways[u];
     for (let k = 0; k < A.length; k += 3) {
       if (A[k + 1] === ban1 || A[k + 1] === ban2) continue;
       const v = A[k], nd = gu + A[k + 2];
       if (nd < (g.get(v) ?? Infinity)) {
         g.set(v, nd); prev.set(v, [u, A[k + 1]]);
-        heap.push(nd + hyp(NX[v], NY[v], NX[t], NY[t]), v);
+        heap.push(nd + hyp(X[v], Y[v], X[t], Y[t]), v);
       }
     }
   }
@@ -476,7 +485,7 @@ const S2W = (px, py) => [(px - scx()) / cam.s + cam.cx, (py - scy()) / cam.s + c
 
 const ZOOM_MAX = 0.8;     // closest zoom, px per metre
 // The Live or Pulse tab while it is on show, or null for the game, which stands still meanwhile.
-// Each gives: area, needsDraw(), draw(ctx), hover(point) -> cursor, pick(point), key(event), open(), close().
+// Each gives: area (`reveal`: metres shown at first, `reach`: how far you can drag), needsDraw(), draw(ctx), hover(point) -> cursor, pick(point), key(event), open(), close().
 let side = null;
 /** What the camera may look at: the game's open area, or the whole city in the other tabs. */
 const area = () => side ? side.area : S;
@@ -491,7 +500,7 @@ function fitCamera() {
 /** Keep a zoomed-in view over the open area. */
 function clampView() {
   camT.s = clamp(camT.s, fitScale(), Math.max(ZOOM_MAX, fitScale()));
-  const r = area().reveal * 1.06, mx = Math.max(0, r - VW / 2 / camT.s), my = Math.max(0, r - (VH - 150) / 2 / camT.s);
+  const r = (area().reach ?? area().reveal) * 1.06, mx = Math.max(0, r - VW / 2 / camT.s), my = Math.max(0, r - (VH - 150) / 2 / camT.s);
   camT.cx = clamp(camT.cx, area().centre.x - mx, area().centre.x + mx);
   camT.cy = clamp(camT.cy, area().centre.y - my, area().centre.y + my);
 }
@@ -543,9 +552,9 @@ function renderBg() {
   const vx0 = cam.cx - (scx() + M) / s - 200, vx1 = cam.cx + (VW - scx() + M) / s + 200;
   const vy0 = cam.cy - (scy() + M) / s - 200, vy1 = cam.cy + (VH - scy() + M) / s + 200;
   const inView = o => o.x1 > vx0 && o.x0 < vx1 && o.y1 > vy0 && o.y0 < vy1;
-  const water = AREAS.water.filter(inView), parks = AREAS.parks.filter(inView);
+  const water = (side ? WIDE : AREAS).water.filter(inView), parks = AREAS.parks.filter(inView);
   // Zoomed far out, small streets are ~1 px wide: skip drawing them (buses still use them).
-  const edges = EDGES.filter(e => inView(e) && (s > 0.07 || e.cls !== LOCAL));
+  const edges = (side ? WIDE.EDGES : EDGES).filter(e => inView(e) && (s > 0.07 || e.cls !== LOCAL));
   const zoomW = clamp(s / 0.22, 0.55, 1.25);
   const reveal = area() ? area().revealShown : 0;
 
@@ -1610,18 +1619,32 @@ const SIDES = {
   live:  { name: 'Live',  file: 'live.js',  make: () => makeLive(),  button: 'tLive' },
   pulse: { name: 'Pulse', file: 'pulse.js', make: () => makePulse(), button: 'tPulse' },
 };
+/** Well-known places to find your way by, in the Live and Pulse tabs: [name, lon, lat]. */
+const LANDMARKS = [['Majestic', 77.5733, 12.9774], ['Silk Board', 77.6238, 12.9175], ['Hebbal', 77.5893, 13.0385], ['Electronic City', 77.6707, 12.8476],
+  ['Airport', 77.7135, 13.1987], ['Marathahalli', 77.7013, 12.9604], ['Yeshwanthpur', 77.5566, 13.0177], ['Kengeri', 77.4814, 12.9101], ['Yelahanka', 77.5973, 13.0992], ['Whitefield', 77.75, 12.9698]];
+/** Draw a place name with a dot at screen point (x, y), unless it would cover one already in `taken`. */
+function drawLandmark(g, name, x, y, taken) {
+  g.font = '600 11px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
+  const w = g.measureText(name).width;
+  if (taken.some(t => Math.abs(t[1] - y) < 16 && x < t[0] + t[2] + 14 && t[0] < x + w + 14)) return;
+  taken.push([x, y, w]);
+  g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 1.65; g.strokeStyle = '#1d1d1f'; g.stroke();
+  g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.95)'; g.strokeText(name, x + 8, y); g.fillStyle = '#3a3a3c'; g.fillText(name, x + 8, y);
+}
 const views = {};         // each tab's camera, kept while another tab is on show
 let tab = 'game', wanted = 'game';
-const loadScript = file => new Promise((ok, fail) => {
+// The fetch first makes the browser check for a newer copy; otherwise an updated page could run an old tab.
+const loadScript = file => fetch(file, { cache: 'no-cache' }).then(() => new Promise((ok, fail) => {
   const el = document.createElement('script'); el.src = file; el.onload = ok; el.onerror = fail; document.head.append(el);
-});
+}));
 /** Switch tabs. The game is not touched: it just gets no time while another tab is open. */
 async function showTab(key) {
   const next = SIDES[key];
   if (next && !DATA) return;
   wanted = key;
   if (next && !next.view) {
-    try { await (next.loading ??= loadScript(next.file)); next.view ??= next.make(); }
+    try { await (next.loading ??= Promise.all([loadScript(next.file), WIDE || loadWide()])); next.view ??= next.make(); }
     catch (err) { console.error(err); next.loading = null; toast(`Couldn't load the ${next.name} tab`); return; }
   }
   if (key === tab || key !== wanted) return;        // already there, or another tab was clicked while this one loaded
@@ -1672,7 +1695,7 @@ function frame(now) {
 resize();
 requestAnimationFrame(frame);
 /** Read one data file. */
-const readData = name => fetch(`data/${name}.json`).then(r => { if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.json(); });
+const readData = name => fetch(`data/${name}.json`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.json(); });
 /** Put the residents near each place (census) next to the place itself (OpenStreetMap). Two files, as their licences differ. */
 function addPeople(city, population) {
   if (population.people.length !== city.places.length) throw new Error('the population file belongs to another map');

@@ -27,6 +27,10 @@
 - [x] Merge the route highlight into `develop`
 - [x] Merge and tag v0.5.0 (local)
 
+**After v0.5.0:**
+- [x] Live map reaches the airport
+- [ ] Merge it into `develop` (needs your OK)
+
 **Next milestone:** not chosen yet.
 
 ## Earlier

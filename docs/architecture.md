@@ -92,6 +92,7 @@ sequenceDiagram
   Note over T,F: after a failure, wait 10, 30, 60, 120, then 240 s
 ```
 - **Link to the game:** `side` in `index.html` is the Live or Pulse tab while it is open, and `null` during the game. While it is set, the simulation stands still and `area()` gives the camera the whole city. Both tabs offer the same few functions (listed above `side`), so another tab only needs a file, a button and a line in `SIDES`. The game never needs either file.
+- **Wider map:** `data/outskirts.json` (0.5 MB, from `build_outskirts.py`) continues the game's map from about 17 km to 30 km from the centre: all main roads, plus small roads that BMTC routes use. `loadWide` joins both into `WIDE`, a road graph of its own for the Live and Pulse tabs, so the game's road graph never changes. Without the file, the tabs show the game's map.
 - **Speed** = straight line between two real positions of a bus, 20-300 s apart. Above 90 km/h is treated as a GPS jump and ignored.
 - **Standing still** = on a trip but moved less than 30 m. **Nose to tail** = same route and direction, positions taken within 60 s, at most 200 m apart, at least one of the two moving.
 - **Glide:** a bus travels from its previous real position to its newest one in about the time between the two (40-90 s, plus 8). It never goes past the newest position, so it is shown about 1 minute later than the data.

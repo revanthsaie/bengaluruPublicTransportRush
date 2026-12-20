@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+### Added
+- Live and Pulse tabs: the map now reaches 30 km from the centre, past the airport, so Live shows about 500 more buses
+- Place names in the Live tab
+- `src/pipeline/build_outskirts.py` builds the roads and lakes around the city
+### Fixed
+- After an update, a reload could still show an old Live or Pulse tab
+
 ## v0.5.0 — 2026-12-20
 ### Added
 - **Pulse tab:** Bengaluru's bus speeds, reach and traffic jams by hour, from measured history, on the game's own map

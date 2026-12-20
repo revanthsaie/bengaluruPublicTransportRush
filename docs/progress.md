@@ -139,3 +139,12 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 **Next steps:**
 1. Publish on GitHub (steps in TODO.md).
 2. Choose the next milestone from BACKLOG.md.
+
+## 2026-12-20 — Live map reaches the airport
+**Done:** Live and Pulse now share a wider map, 30 km from the centre. The game's own map is unchanged.
+
+**Where we stopped:** branch `feature/wider-live-map`, committed, not merged.
+
+**Next steps:**
+1. Merge into `develop`.
+2. Publish on GitHub (steps in TODO.md).

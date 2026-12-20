@@ -8,6 +8,8 @@
 
 - **A gesture nobody can see doesn't exist.** Moving a stop needed a hold that only the start screen mentioned. The first player just dragged it and got a line instead. My tests passed because they knew the trick. Make the obvious gesture work, and show what letting go will do.
 
+- **A reload does not always load new code.** The browser reused an old `live.js` next to a new `index.html`. Files loaded later (tabs, data) are now fetched with `no-cache`, so the browser asks the server first.
+
 - **Check what is drawn, not only the path behind it.** The road finder passed its accuracy test, yet buses still cut corners: when a new position arrived mid-glide, the next glide started from a half-finished place. Replaying recorded feeds through the real drawing code showed it.
 
 - **Seeded tests must not share random numbers with sound or visuals.** Two identical builds gave different simulated games because the delivery beep drew a random pitch based on real time. With the sound off, 100 games matched exactly.

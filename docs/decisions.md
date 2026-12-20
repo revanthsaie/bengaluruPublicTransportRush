@@ -31,3 +31,4 @@
 | 2026-12-19 | `pulse.json` is git-ignored | The API states no licence for passing the data on | Committing it like the other data files |
 | 2026-12-20 | Pulse is a third tab in the game's light style, not its own dark page | User wants one screen and one look; the map, camera and zoom are shared | Separate `pulse.html` (two looks, two copies of the map code); a dark mode for every tab (much more work) |
 | 2026-12-20 | A clicked bus shows the official path of its trip, saved as a 3.9 MB file | The live trip id leads straight to it, so it is exact per direction | Drawing only where the bus has been; joining its stops along our roads (a guess) |
+| 2026-12-20 | The wider map is a separate file and road graph, used only by the Live and Pulse tabs | Live needs the airport, but more land would change the game's routes and balance | One bigger `bengaluru.json` for everything; only raising the zoom-out limit (buses on empty land) |

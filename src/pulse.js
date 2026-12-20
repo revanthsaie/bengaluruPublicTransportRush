@@ -3,7 +3,7 @@
  * The Pulse tab: a day of measured bus history on the game's map, in three scenes.
  *
  * Loaded by index.html the first time the tab is opened, and uses its map, camera and
- * helpers (W2S, BOUNDS, cam, camT, clamp, hyp, $). The game never depends on this file.
+ * helpers (W2S, LANDMARKS, cam, camT, clamp, hyp, $). The game never depends on this file.
  *
  * Data: data/pulse.json, made by src/pipeline/bus_pulse.py. Nothing here is live.
  *   Speed  roads coloured by the typical bus speed at each hour. The moving dashes travel at that
@@ -29,8 +29,6 @@ const PULSE_CFG = {
 function makePulse() {
   const C = PULSE_CFG, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-  const PLACES = [['Majestic', 77.5733, 12.9774], ['Silk Board', 77.6238, 12.9175], ['Hebbal', 77.5893, 13.0385], ['Electronic City', 77.6707, 12.8476],
-    ['Airport', 77.7135, 13.1987], ['Marathahalli', 77.7013, 12.9604], ['Yeshwanthpur', 77.5566, 13.0177], ['Kengeri', 77.4814, 12.9101], ['Yelahanka', 77.5973, 13.0992], ['Whitefield', 77.75, 12.9698]];
   const FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
 
   let D = null, M = null;         // the history file, and its roads in flat arrays
@@ -340,11 +338,7 @@ function makePulse() {
     for (const p of D.places) {
       let x = M.stopX[p.stop], y = M.stopY[p.stop];
       if (scene === 'reach') { if (p.stop === reach.from || reach.now[p.stop] === Infinity) continue; [x, y] = warp(x, y, reach.now[p.stop], smooth(reach.blend)); }
-      [x, y] = W2S(x, y); g.font = `600 11px ${FONT}`;
-      const w = g.measureText(p.name).width;
-      if (taken.some(t => Math.abs(t[1] - y) < 16 && x < t[0] + t[2] + 14 && t[0] < x + w + 14)) continue;
-      taken.push([x, y, w]); pin(g, x, y, 3);
-      g.textAlign = 'left'; g.textBaseline = 'middle'; label(g, p.name, x + 8, y);
+      drawLandmark(g, p.name, ...W2S(x, y), taken);
     }
   }
 
@@ -539,7 +533,7 @@ function makePulse() {
     D.jamMean = Array.from({ length: 168 }, (_, i) => D.jams.reduce((n, j) => n + j[3][i], 0) / D.jams.length); D.jamTop = Math.max(...D.jamMean);
     for (const j of D.jams) { j.x = toX(j[1] / 1e5); j.y = toY(j[2] / 1e5); }
     M = buildNetwork();
-    D.places = PLACES.map(([name, lon, lat]) => {
+    D.places = LANDMARKS.map(([name, lon, lat]) => {
       let best = Infinity, at = 0; M.stopX.forEach((x, i) => { const d = hyp(x, M.stopY[i], toX(lon), toY(lat)); if (d < best) { best = d; at = i; } });
       return { name, stop: at };
     });
