@@ -27,10 +27,10 @@
 - [x] Merge the route highlight into `develop`
 - [x] Merge and tag v0.5.0 (local)
 
-**After v0.5.0:**
+**v0.5.1 (released 2026-12-20):** the Live map reaches past the airport.
 - [x] Live map reaches the airport
 - [x] Merge it into `develop`
-- [ ] Release to `main` as v0.5.1 (needs your OK)
+- [x] Merge and tag v0.5.1 (local)
 
 **Next milestone:** not chosen yet.
 

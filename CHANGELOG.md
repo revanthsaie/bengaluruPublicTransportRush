@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.5.1 — 2026-12-20
 ### Added
 - Live and Pulse tabs: the map now reaches 30 km from the centre, past the airport, so Live shows about 500 more buses
 - Place names in the Live tab
