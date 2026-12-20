@@ -49,9 +49,10 @@
 - [x] Merge and tag v0.7.1 (local)
 - [ ] Before going public: the "Before a public site" list in [BACKLOG.md](BACKLOG.md)
 
-**Pulse Live and Play (2026-12-20)**
+**v0.7.2 (released 2026-12-20):** Play in Pulse Live.
 - [x] Play no longer leaves Live (branch `fix/live-play`)
 - [x] Merge it into `develop`
+- [x] Merge and tag v0.7.2 (local)
 - [ ] Play today from 12 am: waits for the GitHub repo, see [BACKLOG.md](BACKLOG.md)
 
 **Next milestone:** not chosen yet.

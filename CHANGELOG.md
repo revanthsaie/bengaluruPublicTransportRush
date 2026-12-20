@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.7.2 — 2026-12-20
 ### Fixed
 - Pulse tab: Play, the arrow keys and the timeline no longer switch Live to Typical. Play is hidden in Live, which shows one hour
 
