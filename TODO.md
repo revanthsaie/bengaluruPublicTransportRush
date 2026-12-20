@@ -22,7 +22,7 @@
 - [x] Merge into `develop`
 - [x] Make it a third tab in the main screen, in the game's style
 - [x] Keep live buses on the road through bends
-- [ ] Merge the tab version and the bend fix into `develop` (needs your OK)
+- [x] Merge the tab version and the bend fix into `develop`
 
 **Next milestone:** not chosen yet.
 
