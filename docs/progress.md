@@ -169,7 +169,7 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 3. Choose the next milestone from BACKLOG.md.
 
 ## 2026-12-20: stress test
-**Done:** tested the game, Live and Pulse for production. About 60 simulated games with random drawing, deleting, zooming, pinching and resizing: no lost buses or commuters, no broken lines, no crash. Broken data, blocked storage, tiny windows and keyboard use did break things; all of that is fixed and tested again (see CHANGELOG, Unreleased). Memory stays flat over 150 rounds of tab switching, and a day 13 game with 70 stops draws every frame within 16 ms.
+**Done:** tested the game, Live and Pulse for production. More than 150 simulated games (the longest reached day 25) with random drawing, deleting, zooming, pinching and resizing: no lost buses or commuters, no broken lines, no crash. Broken data, blocked storage, tiny windows and keyboard use did break things; all of that is fixed and tested again (see CHANGELOG, Unreleased). Memory stays flat over 150 rounds of tab switching, and a day 13 game with 70 stops draws every frame within 16 ms.
 
 **Not tested:** Safari, Firefox, a real phone, and many visitors at once.
 
