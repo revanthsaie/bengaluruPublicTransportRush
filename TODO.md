@@ -34,7 +34,8 @@
 
 **After v0.5.1:**
 - [x] Live switch in the Pulse tab
-- [ ] Merge it into `develop` (needs your OK)
+- [x] Merge it into `develop`
+- [ ] Release to `main` as v0.6.0 (needs your OK)
 
 **Next milestone:** not chosen yet.
 
