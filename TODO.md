@@ -37,6 +37,10 @@
 - [x] Merge it into `develop`
 - [x] Merge and tag v0.6.0 (local)
 
+**After v0.6.0:**
+- [x] Typical speeds from a rolling window of up to 8 weeks
+- [ ] Merge it into `develop` (needs your OK)
+
 **Next milestone:** not chosen yet.
 
 ## Earlier

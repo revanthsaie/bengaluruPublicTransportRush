@@ -84,6 +84,8 @@ Live needs the history file too. Fetch it first (about 8 MB; it stays on your co
 python src/pipeline/bus_pulse.py
 ```
 
+- **Typical** covers up to 8 weeks. The source only gives its last 7 days, so when you open Pulse and the newest copy is a week old, the page fetches the next one (about 8 MB) and keeps it in your browser. Open Pulse at least once a week, always at the same address and in the same browser. Weeks without a visit are missed.
+- Safari may delete those copies after 7 days without a visit ([WebKit](https://webkit.org/tracking-prevention/)), so use another browser if you want the full 8 weeks.
 - Drag the timeline to any hour (this leaves Live). `Space` plays and pauses, the arrow keys step.
 - The moving white dashes show measured speeds. They are not recordings of individual buses.
 - The game stands still while you look.

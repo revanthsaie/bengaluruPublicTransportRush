@@ -8,6 +8,9 @@ Writes src/data/pulse.json with two histories, both from reclaim.city's open tra
 - jams:     how often Bengaluru Traffic Police found a jam at each of 558 places, for every
             hour of the week, from their 15-minute checks between 1 Aug and 7 Oct 2026
 
+Run it once: the Pulse tab uses this as its first copy and then adds a newer one each week
+by itself (addWeek in src/pulse.js asks for the same data, so change both together).
+
 The file is git-ignored: the API does not state a licence for passing the data on. Run
 this to make your own copy (about 8 MB of downloads, so please don't run it in a loop):
 

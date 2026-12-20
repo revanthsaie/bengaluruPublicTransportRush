@@ -121,6 +121,15 @@ flowchart LR
   API -->|Live: police alerts| Alerts[Alerts: pins and roads]
 ```
 
+**Rolling window:** the source only gives its last 7 days. `load` starts from `pulse.json` plus the copies in IndexedDB (`rush-hour-pulse`, one record per copy). When the newest copy is 7 days old, `addWeek` fetches the next one with 8 requests, one at a time. `inWindow` keeps copies from the last 56 days that don't share days. `combine` takes the median per road and hour, using the newest copy's roads; roads are matched by end points and length. Without browser storage nothing is fetched, because the download would repeat at every visit.
+
+```mermaid
+flowchart LR
+  File[(pulse.json = first copy)] --> Win[inWindow: last 8 weeks]
+  DB[(IndexedDB: one copy a week)] --> Win --> Med[combine: median per road and hour] --> Net2[Typical speeds]
+  API2[Source: last 7 days] -->|newest copy is 7 days old| DB
+```
+
 **Live** keeps "now" as a 25th hour beside the 24 typical ones (`W`, `NOW`), so all drawing code works unchanged. Live roads are matched to the file's roads by end points and length (97.8% on 2026-12-20; the rest are roads the file has never seen). Reach gives roads without a bus in the last hour their typical speed, shifted by how much the measured roads differ from usual. The tab only asks while Live is on screen. Moving the timeline goes back to Typical. "Usual" is the typical hour that most of those 60 minutes fall in, not the current clock hour. The source updates roughly every 11 minutes (one gap timed).
 
 

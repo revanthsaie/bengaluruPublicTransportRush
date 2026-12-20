@@ -5,7 +5,9 @@
  * Loaded by index.html the first time the tab is opened, and uses its map, camera and
  * helpers (W2S, LANDMARKS, cam, camT, clamp, hyp, $). The game never depends on this file.
  *
- * Typical (the start view) reads data/pulse.json, made by src/pipeline/bus_pulse.py.
+ * Typical (the start view) covers up to the last 8 weeks. The source only ever gives its last 7
+ * days, so this tab saves one 7-day copy a week in the browser (IndexedDB) and shows the median of
+ * the saved copies. data/pulse.json, made by src/pipeline/bus_pulse.py, is the first copy.
  *   Speed  roads coloured by the typical bus speed at each hour. The moving dashes travel at that
  *          measured speed, but they are NOT recorded buses.
  *   Reach  the same roads placed by riding time from one stop instead of by distance.
@@ -17,6 +19,8 @@
  */
 const PULSE_CFG = {
   api: 'https://api.reclaim.city/traffic/v1/bengaluru',
+  weekDays: 7, windowDays: 56,       // one copy a week; typical is the median of the copies this recent
+  weekHours: [1, 5, 8, 12, 15, 18, 21],   // one answer only has roads with a bus in that hour, so ask for a few (as in bus_pulse.py)
   refreshSecs: 300, retrySecs: 60,   // the API asks callers not to poll faster than every 5 minutes
   firmBuses: 3,         // compare a road with its usual speed only if this many buses drove it
   farOff: 1.5,          // full colour when a road is this many times faster or slower than usual
@@ -44,7 +48,7 @@ function makePulse() {
   let live = false, compare = false, L = null;   // Live on; colour by "than usual"; the newest live answer
   let loading = null;
   let scene = 'speed', clock = 8, playing = !calm;
-  const reach = { from: 0, mins: [], now: null, blend: 0, share: [], nowMins: null, nowShare: 0, metresPerMin: 250 };
+  const reach = { from: null, mins: [], now: null, blend: 0, share: [], nowMins: null, nowShare: 0, metresPerMin: 250 };
 
   // Aim so the city sits in the free space: beside the panel on wide screens, between panel and timeline on phones.
   const fit = () => Math.min(VW, VH - 150) / (2 * C.reveal * 1.06);
@@ -61,8 +65,6 @@ function makePulse() {
   const hourText = h => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`;
   /** The column of speeds on screen: the live one, or the typical hour under the clock. */
   const column = () => live ? NOW : Math.floor(clock) % 24;
-  /** Typical city speed per hour: the newest figures in Live, otherwise the file's. */
-  const cityByHour = () => live && L ? L.byHour : D.cityKmph;
   /** Hours since Monday 0:00 in Bengaluru, whatever this computer's time zone is. */
   const weekNow = () => (Date.now() / 36e5 + 5.5 + 72) % 168;   // 1 Jan 1970 was a Thursday
 
@@ -389,7 +391,7 @@ function makePulse() {
     const shift = pace.sort((a, b) => a - b)[pace.length >> 1] || 1;
     for (let r = 0; r < M.n; r++) filled[r * W + NOW] = speed[r * W + NOW] || filled[r * W + h] * shift;
     L = {
-      hour: h, kmph: city.median_kmph_now, byHour: city.median_kmph_by_hour.map((v, i) => v ?? D.cityKmph[i]), matched, total: roads.features.length,
+      hour: h, kmph: city.median_kmph_now, matched, total: roads.features.length,
       firm: pace.length, slower: pace.filter(f => f < 0.9).length, faster: pace.filter(f => f > 1.1).length, at, got: Date.now(),
       alerts: alerts.features.map(f => ({ ...f.properties, ...shapeOf(f.geometry), kind: ALERTS[f.properties.type] || ALERTS.other })).filter(a => a.at).sort((a, b) => b.start - a.start),
     };
@@ -397,13 +399,14 @@ function makePulse() {
     if (reach.mins.length) reachNow();
   }
   let asking = false, askAt = 0, failed = false, shown = false;
+  /** One answer from the API. */
+  const ask = path => fetch(C.api + path, { signal: AbortSignal.timeout(60000) }).then(r => { if (!r.ok) throw new Error(`${path}: ${r.status}`); return r.json(); });
   /** Ask for the newest hour if Live is on screen and the last answer is old enough. */
   async function refresh() {
     if (!live || !shown || !D || asking || document.hidden || Date.now() < askAt) return;
     asking = true;
     try {
-      const get = path => fetch(C.api + path, { signal: AbortSignal.timeout(30000) }).then(r => { if (!r.ok) throw new Error(`${path}: ${r.status}`); return r.json(); });
-      const [roads, city, alerts] = await Promise.all([get('/speeds?when=now&limit=20000'), get('/speeds/city'), get('/alerts')]);
+      const [roads, city, alerts] = await Promise.all([ask('/speeds?when=now&limit=20000'), ask('/speeds/city'), ask('/alerts')]);
       useLive(roads, city, alerts);
       failed = false; askAt = Date.now() + C.refreshSecs * 1000;
     } catch (err) { console.warn('live speeds', err); failed = true; askAt = Date.now() + C.retrySecs * 1000; }
@@ -467,7 +470,7 @@ function makePulse() {
     if (scene === 'jams') { drawWeek(floor, every); return; }
     for (let i = 0; i <= 24; i += every) { tg.textAlign = i === 0 ? 'left' : i === 24 ? 'right' : 'center'; tg.fillText(hourText(i % 24), hourX(i), TH - 3); }
     // Speed wraps round midnight; Reach only covers the hours with enough buses.
-    const city = cityByHour(), values = scene === 'reach' ? reach.share : city, [h0, h1] = scene === 'reach' ? C.reachHours : [0, 24], at = i => values[i % 24], list = [];
+    const values = scene === 'reach' ? reach.share : D.cityKmph, [h0, h1] = scene === 'reach' ? C.reachHours : [0, 24], at = i => values[i % 24], list = [];
     for (let i = h0; i <= h1; i++) list.push(at(i));
     const now = live && L ? scene === 'reach' ? reach.nowShare : L.kmph : null;
     const hi = Math.max(...list, now ?? 0), top = Math.max(...list), lo = Math.min(...list), yOf = v => floor - 2 - v / hi * (floor - 22), ink = tg.createLinearGradient(hourX(h0), 0, hourX(h1), 0);
@@ -524,6 +527,7 @@ function makePulse() {
     <div class="big" id="puClock">Loading…</div><div class="head" id="puFigure"></div><div class="sub" id="puSays"></div>
     <div class="btns seg" id="puCompare"><button data-compare="">km/h</button><button data-compare="1">Against usual</button></div>
     <div id="puKey"></div><div id="puWorst"></div>
+    <div class="sub" id="puWeeks"></div>
     <details id="puMore"><summary>Numbers and method</summary><div id="puTable"></div></details>`;
   let told = '';
   const stopNamePlain = st => (D.stops[st] || 'this stop').replace(/\(.*/, '').trim(), stopName = st => esc(stopNamePlain(st));
@@ -558,7 +562,7 @@ function makePulse() {
     if (!L) return ['Now', failed ? '' : 'Asking for the last hour…', trouble, ''];
     const old = Date.now() - L.at > 30 * 60e3, end = `${old ? '<span class="warn">Old figures:</span> measured' : 'Measured'} up to ${timeOf(L.at)}.${trouble}`;
     if (scene === 'speed') {
-      const usual = L.byHour[L.hour], gap = Math.round((L.kmph / usual - 1) * 100), hour = hourText(L.hour);
+      const usual = D.cityKmph[L.hour], gap = Math.round((L.kmph / usual - 1) * 100), hour = hourText(L.hour);
       const words = Math.abs(gap) < 3 ? `About as fast as usual for ${hour}` : `${Math.abs(gap)}% ${gap < 0 ? 'slower' : 'faster'} than usual for ${hour} (${usual.toFixed(1)})`;
       const roads = compare ? `Of ${num(L.firm)} stretches with ${C.firmBuses} or more buses, ${num(L.slower)} are over 10% slower than usual and ${num(L.faster)} over 10% faster.` : `Buses ran on ${num(L.matched)} stretches in the last 60 minutes.`;
       return ['Now', `${L.kmph.toFixed(1)} km/h`, `${words}. ${roads} ${end}`, ''];
@@ -579,7 +583,7 @@ function makePulse() {
     for (const [attr, on] of [['live', live], ['compare', compare]]) for (const b of $('pulse').querySelectorAll(`[data-${attr}]`)) { const is = !!b.dataset[attr] === on; b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); }
     $('pulse').querySelector('[data-scene=jams]').textContent = live ? 'Alerts' : 'Jams';
     $('puCompare').hidden = !(live && name === 'speed');
-    if (name === 'reach') { if (!reach.mins.length) reachFrom(D.places[0].stop); reach.blend = 0; }
+    if (name === 'reach') { if (!reach.mins.length) reachFrom(reach.from ?? D.places[0].stop); reach.blend = 0; }
     dashes = []; trail = null; hideTip();
     const ramp = f => Array.from({ length: 9 }, (_, i) => `rgb(${f(i / 8)})`).join();
     $('puKey').innerHTML = live && name === 'jams' ? '' : live && compare && name === 'speed' ? `<i style="background:linear-gradient(90deg,${ramp(f => toneRgb(f * 2 - 1))})"></i><div><span>⅓ slower</span><span>as usual</span><span>½ faster</span></div>`
@@ -597,14 +601,14 @@ function makePulse() {
 
   /** The same numbers as a table, plus how they were made. */
   function fillTable() {
-    if (!reach.mins.length) reachFrom(D.places[0].stop);
+    if (!reach.mins.length) reachFrom(reach.from ?? D.places[0].stop);
     const date = t => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
     const week = h => ([0, 1, 2, 3, 4].reduce((n, d) => n + D.jamMean[d * 24 + h], 0) / 5).toFixed(1) + '%';
     $('puTable').innerHTML = `<div class="facts">
-      <b>Speed:</b> typical BMTC bus speed between two stops, from ${D.speedsDays} days of GPS up to ${date(D.speedsUntil * 1000)}. The white dashes move at that speed, ${C.speedUp} times faster than real life. They are not recorded buses.<br>
+      <b>Speed:</b> typical BMTC bus speed between two stops, from bus GPS between ${date(D.since * 1000)} and ${date(D.until * 1000)}. The source only keeps its last 7 days, so this tab saves a copy every week while you use it, and shows the median of the copies from the last ${C.windowDays / 7} weeks (${D.weeks} so far). They are kept in this browser only. The white dashes move at that speed, ${C.speedUp} times faster than real life. They are not recorded buses.<br>
       <b>Reach:</b> the quickest chain of those roads, with short walks between stops. Waiting is not counted, and a chain may need several buses, so real trips take longer. Roads without a bus in an hour are estimated.<br>
       <b>Jams:</b> share of Bengaluru Traffic Police's 15-minute checks that found a jam, ${date(D.jamPeriod[0])} to ${date(D.jamPeriod[1])}. In the week grid, the darkest hour is ${Math.round(D.jamTop)}%.<br>
-      <b>Live:</b> BMTC bus speeds over the last 60 minutes, asked for every 5 minutes; the source updates them about every 10. "Usual" is the hour they were measured in, over the last 7 days together, so Sundays often look faster. ${L ? `${num(L.total - L.matched)} of ${num(L.total)} live stretches are missing here, because the history file doesn't have them. ` : ''}Alerts are Bengaluru Traffic Police's own.</div>
+      <b>Live:</b> BMTC bus speeds over the last 60 minutes, asked for every 5 minutes; the source updates them about every 10. "Usual" is the typical speed for the hour they were measured in. All days of the week count together, so Sundays often look faster. ${L ? `${num(L.total - L.matched)} of ${num(L.total)} live stretches are missing here, because the history file doesn't have them. ` : ''}Alerts are Bengaluru Traffic Police's own.</div>
       <table><thead><tr><th>Hour</th><th>Speed km/h</th><th>Stops in ${C.reachMins} min</th><th>Jams, Mon–Fri</th></tr></thead><tbody>
       ${D.cityKmph.map((v, h) => `<tr><th scope="row">${hourText(h)}</th><td>${v.toFixed(1)}</td><td>${reach.share[h] === undefined ? '–' : Math.round(reach.share[h]) + '%'}</td><td>${week(h)}</td></tr>`).join('')}</tbody></table>`;
   }
@@ -678,34 +682,128 @@ function makePulse() {
     drawNames(g); drawTime(); tell();
   }
 
-  /** Read the history file once, and prepare everything that does not depend on the hour. */
-  async function load() {
-    const reply = await fetch('data/pulse.json');
-    if (!reply.ok) throw new Error(`pulse: ${reply.status}`);
-    D = await reply.json();
+  // ---------- The rolling window: one 7-day copy a week, kept in the browser ----------
+  let jamsFile = null, newest = 0, canSave = true, adding = false, addAgainAt = 0;
+  /** Do one thing with the saved copies; resolves once it is safely stored. */
+  const saved = (mode, act) => new Promise((ok, fail) => {
+    const ask = indexedDB.open('rush-hour-pulse', 1);
+    ask.onupgradeneeded = () => ask.result.createObjectStore('weeks', { keyPath: 'until' });
+    ask.onerror = () => fail(ask.error);
+    ask.onsuccess = () => {
+      const db = ask.result, t = db.transaction('weeks', mode), result = act(t.objectStore('weeks'));
+      t.oncomplete = () => { db.close(); ok(result.result); };
+      t.onabort = () => { db.close(); fail(t.error); };
+    };
+  });
+  /** The copies that count: newest first, none older than the window, and none that share days with a newer one. */
+  function inWindow(weeks) {
+    const DAY = 86400, out = [];
+    for (const w of [...weeks].sort((a, b) => b.until - a.until)) {
+      if (!out.length || (out[0].until - w.until < (C.windowDays - 0.5) * DAY && out.at(-1).until - w.until > (C.weekDays - 0.5) * DAY)) out.push(w);
+    }
+    return out;
+  }
+  const median = list => { if (!list.length) return 0; list.sort((a, b) => a - b); const m = list.length >> 1; return list.length % 2 ? list[m] : (list[m - 1] + list[m]) / 2; };
+  /** One history from several copies. Roads and stops are the newest copy's; every speed is the median over the copies that have it. */
+  function combine(weeks) {
+    const [first, ...older] = weeks, days = C.weekDays * 86400, about = { weeks: weeks.length, until: first.until, since: weeks.at(-1).until - days };
+    if (!older.length) return { ...first, ...about };
+    const byHour = lists => Array.from({ length: 24 }, (_, h) => median(lists.map(l => l[h]).filter(Boolean)));
+    const past = older.map(w => new Map(w.roads.map(r => [endsKey(r[4], r[2]), r[3]])));
+    return {
+      ...first, ...about, cityKmph: byHour(weeks.map(w => w.cityKmph)),
+      roads: first.roads.map(r => { const key = endsKey(r[4], r[2]); return [r[0], r[1], r[2], byHour([r[3], ...past.map(m => m.get(key)).filter(Boolean)]), r[4]]; }),
+    };
+  }
+
+  /** Put a history on screen, and prepare everything that does not depend on the hour. */
+  function prepare(weeks) {
+    const before = D && reach.from !== null ? [M.stopX[reach.from], M.stopY[reach.from]] : null;
+    D = { ...combine(weeks), jams: jamsFile.jams, jamPeriod: jamsFile.jamPeriod }; newest = D.until;
     D.roadsAt = D.cityKmph.map((_, h) => D.roads.reduce((n, r) => n + (r[3][h] > 0), 0));
     D.jamMean = Array.from({ length: 168 }, (_, i) => D.jams.reduce((n, j) => n + j[3][i], 0) / D.jams.length); D.jamTop = Math.max(...D.jamMean);
     for (const j of D.jams) { j.x = toX(j[1] / 1e5); j.y = toY(j[2] / 1e5); }
     M = buildNetwork();
-    D.places = LANDMARKS.map(([name, lon, lat]) => {
-      let best = Infinity, at = 0; M.stopX.forEach((x, i) => { const d = hyp(x, M.stopY[i], toX(lon), toY(lat)); if (d < best) { best = d; at = i; } });
-      return { name, stop: at };
-    });
+    const stopAt = (x, y) => { let best = Infinity, at = 0; M.stopX.forEach((sx, i) => { const d = hyp(sx, M.stopY[i], x, y); if (d < best) { best = d; at = i; } }); return at; };
+    D.places = LANDMARKS.map(([name, lon, lat]) => ({ name, stop: stopAt(toX(lon), toY(lat)) }));
+    // Roads and stops are numbered anew, so forget everything that used the old numbers.
+    layers = []; quiet = null; dashes = []; L = null; askAt = 0; fullMetres = 1; pool = { hour: -1 };
+    Object.assign(reach, { from: before && stopAt(...before), mins: [], share: [], now: null, nowMins: null });
     for (let h = 0; h < 24; h++) { choosePool(h); fullMetres = Math.max(fullMetres, pool.total); }
-    setScene(scene);
+    setScene(scene); tellWeeks();
+    if ($('puMore').open) fillTable();
+  }
+  function tellWeeks(note = '') {
+    const day = t => new Date(t * 1000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+    $('puWeeks').textContent = `Typical: ${day(D.since)} to ${day(D.until)}, ${D.weeks} of ${C.windowDays / 7} weeks.${note}`;
+  }
+
+  /** Read the first copy and the saved ones, show them, then look for a new week. */
+  async function load() {
+    const reply = await fetch('data/pulse.json');
+    if (!reply.ok) throw new Error(`pulse: ${reply.status}`);
+    jamsFile = await reply.json();
+    const { cityKmph, stops, roads, speedsUntil: until } = jamsFile;
+    let weeks = [{ until, cityKmph, stops, roads }];
+    try {
+      const kept = await saved('readonly', t => t.getAll());
+      if (!kept.some(w => w.until === until)) { await saved('readwrite', t => t.put(weeks[0])); weeks.push(...kept); } else weeks = kept;
+    } catch (err) { console.warn('cannot keep weekly copies in this browser', err); canSave = false; }
+    prepare(inWindow(weeks));
+    addWeek();
+  }
+
+  /** Once the newest copy is a week old, fetch the next one (about 8 MB), save it and show the longer history. */
+  async function addWeek() {
+    // Without storage there is nothing to build up, and the same 8 MB would be fetched at every visit.
+    if (!D || !canSave || adding || Date.now() < addAgainAt || Date.now() / 1000 - newest < C.weekDays * 86400) return;
+    adding = true; tellWeeks(' Adding the newest week…');
+    try {
+      const week = await fetchWeek();
+      await saved('readwrite', t => t.put(week));
+      navigator.storage?.persist?.().catch(() => {});       // ask the browser not to clear the copies when space runs low
+      const all = await saved('readonly', t => t.getAll());
+      await saved('readwrite', t => { let last = t.count(); for (const w of all) if (week.until - w.until > (C.windowDays + 14) * 86400) last = t.delete(w.until); return last; });
+      prepare(inWindow(all)); if (live) refresh();
+    } catch (err) {
+      console.warn('weekly copy', err); addAgainAt = Date.now() + 10 * 60e3;
+      tellWeeks(" Couldn't add the newest week; it will try again when you next open this tab.");
+    }
+    adding = false;
+  }
+  /** Ask for the source's last 7 days, in the same shape as data/pulse.json (see bus_pulse.py). */
+  async function fetchWeek() {
+    const found = new Map(), number = new Map(), stops = [], roads = [];
+    for (const hour of C.weekHours) {
+      for (const f of (await ask(`/speeds?when=typical&hour=${hour}&profile=1&limit=20000`)).features) found.set(f.properties.id, f);
+      await new Promise(go => setTimeout(go, 1000));      // a small volunteer-run server: one request at a time
+    }
+    const city = await ask('/speeds/city');
+    for (const [id, f] of found) {
+      const p = f.properties, line = f.geometry.coordinates;
+      if (p.length_m < 30 || line.length < 2) continue;
+      const ends = id.split(':')[1].split('|').map((stop, i) => {
+        if (!number.has(stop)) { number.set(stop, stops.length); stops.push((i ? p.to_stop : p.from_stop) || ''); }
+        return number.get(stop);
+      });
+      roads.push([...ends, p.length_m, p.typical_kmph_by_hour.map(v => v || 0), line.flat().map(v => Math.round(v * 1e5))]);
+    }
+    // A thin answer would replace the whole road network, so refuse it.
+    if (roads.length < D.roads.length * 0.7 || city.window_days !== C.weekDays || city.median_kmph_by_hour.some(v => !v)) throw new Error(`incomplete: ${roads.length} roads`);
+    return { until: city.freshness.source_updated, cityKmph: city.median_kmph_by_hour, stops, roads };
   }
 
   setPlaying(playing);
   return {
     area, needsDraw, draw, hover, pick, key, quiet: true,
     open() {
-      lastAt = performance.now(); shown = true; if (D) setLive(live);
+      lastAt = performance.now(); shown = true; if (D) { setLive(live); addWeek(); }
       loading ??= load().catch(err => {
         console.error(err); D = null; loading = null;
         $('puClock').textContent = 'No bus history yet'; $('puSays').innerHTML = 'Fetch it with <code>python src/pipeline/bus_pulse.py</code>, then open this tab again.';
       });
     },
     close() { shown = false; hideTip(); layers = []; trail = quiet = null; dashes = []; },
-    state: { reach, setScene, setPlaying, setLive, get live() { return L; }, get data() { return D; }, get net() { return M; }, get clock() { return clock; }, set clock(v) { clock = v; }, get scene() { return scene; }, get playing() { return playing; } },   // for checking from the console
+    state: { reach, setScene, setPlaying, setLive, inWindow, combine, get live() { return L; }, get data() { return D; }, get net() { return M; }, get clock() { return clock; }, set clock(v) { clock = v; }, get scene() { return scene; }, get playing() { return playing; } },   // for checking from the console
   };
 }
