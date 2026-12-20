@@ -161,9 +161,9 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 ## 2026-12-20 — Typical speeds from a rolling window
 **Done:** Pulse saves one 7-day copy a week in the browser and shows the median of the last 8 weeks. The first copy is 12-19 Dec; the next is due from 26 Dec.
 
-**Where we stopped:** branch `feature/rolling-window`, committed, not merged.
+**Where we stopped:** merged into `develop`. `main` is still v0.6.0.
 
 **Next steps:**
-1. Merge into `develop`.
-2. Open Pulse on or after 26 Dec and check that it says "2 of 8 weeks".
+1. Open Pulse on or after 26 Dec and check that it says "2 of 8 weeks".
+2. Release `develop` to `main` as v0.7.0.
 3. Publish on GitHub (steps in TODO.md).
