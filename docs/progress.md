@@ -148,3 +148,12 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 **Next steps:**
 1. Publish on GitHub (steps in TODO.md).
 2. Choose the next milestone from BACKLOG.md.
+
+## 2026-12-20 — Pulse shows live data
+**Done:** a Typical / Live switch in Pulse: live speeds, a comparison with the usual day, live Reach, and police alerts. The source has no bus speeds by date, so there is no date picker (see BACKLOG.md).
+
+**Where we stopped:** branch `feature/pulse-live`, committed, not merged.
+
+**Next steps:**
+1. Merge into `develop`.
+2. Publish on GitHub (steps in TODO.md).

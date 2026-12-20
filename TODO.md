@@ -32,6 +32,10 @@
 - [x] Merge it into `develop`
 - [x] Merge and tag v0.5.1 (local)
 
+**After v0.5.1:**
+- [x] Live switch in the Pulse tab
+- [ ] Merge it into `develop` (needs your OK)
+
 **Next milestone:** not chosen yet.
 
 ## Earlier

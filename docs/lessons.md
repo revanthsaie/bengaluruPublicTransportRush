@@ -10,6 +10,8 @@
 
 - **A reload does not always load new code.** The browser reused an old `live.js` next to a new `index.html`. Files loaded later (tabs, data) are now fetched with `no-cache`, so the browser asks the server first.
 
+- **"The last 60 minutes" belong to the hour before, not the hour on the clock.** Live speeds at 11:05 were first compared with a typical 11 am. Before comparing two numbers, check that both cover the same time.
+
 - **Check what is drawn, not only the path behind it.** The road finder passed its accuracy test, yet buses still cut corners: when a new position arrived mid-glide, the next glide started from a half-finished place. Replaying recorded feeds through the real drawing code showed it.
 
 - **Seeded tests must not share random numbers with sound or visuals.** Two identical builds gave different simulated games because the delivery beep drew a random pitch based on real time. With the sound off, 100 games matched exactly.

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+### Added
+- Pulse tab: a **Live** switch. Speed and Reach use the last 60 minutes, refreshed every 5 minutes; **Against usual** shows which roads are slower or faster than at this hour on a typical day
+- Pulse tab, Live: Bengaluru Traffic Police's current alerts on the map
+
 ## v0.5.1 — 2026-12-20
 ### Added
 - Live and Pulse tabs: the map now reaches 30 km from the centre, past the airport, so Live shows about 500 more buses

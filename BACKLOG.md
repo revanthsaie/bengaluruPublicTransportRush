@@ -19,3 +19,4 @@ Parked ideas. Not built until the current milestone is done.
 - Rush-hour peaks (morning to offices, evening to homes)
 - Share score / daily seeded map
 - Wrap as a mobile app (PWA first)
+- Pulse tab: pick a past date. Bus speeds need our own hourly recording first (the source only keeps a 7-day typical); past police alerts can already be asked for by date, with few before 25 Nov 2026

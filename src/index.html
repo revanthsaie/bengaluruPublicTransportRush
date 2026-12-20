@@ -90,6 +90,8 @@
   .panel th, .panel td { text-align:right; padding:3px 4px; border-bottom:1px solid #e5e1d8; font-weight:400; }
   .panel thead th { color:var(--sub); vertical-align:bottom; } .panel th:first-child { text-align:left; white-space:nowrap; padding-left:0; }
   body.pulse .panel { max-height:calc(100% - 222px); }   /* the timeline sits below it */
+  #puMode { margin-bottom:6px; } #puCompare { margin-top:10px; } #puCompare[hidden] { display:none; }
+  .panel .row.alert { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #puKey { margin:10px 0 6px; font-size:11px; color:var(--sub); }
   #puKey i { display:block; height:6px; border-radius:3px; margin-bottom:3px; }
   #puKey div { display:flex; justify-content:space-between; }
@@ -106,6 +108,7 @@
     #zoom { right:8px; }
     body.pulse .panel { max-height:34%; }
     body.pulse #puWorst { display:none; }
+    #puClock, #puFigure { display:inline-block; margin:8px 6px 2px 0; }
     #pulseBar { left:8px; right:8px; bottom:34px; gap:8px; padding:8px; } #puTime { height:84px; }
     #top, #bottom { gap:6px; padding-left:8px; padding-right:8px; }
     #bottom { padding-bottom:34px; }

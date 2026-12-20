@@ -115,7 +115,14 @@ flowchart LR
   File --> Speed[Speed: roads by hour]
   File --> Net[Stops + roads graph] --> Reach[Reach: riding minutes]
   File --> Jams[Jams: 558 places, 168 hours]
+  API -->|Live: last 60 min, every 5 min| Now[column NOW]
+  Now --> Speed
+  Now --> Net
+  API -->|Live: police alerts| Alerts[Alerts: pins and roads]
 ```
+
+**Live** keeps "now" as a 25th hour beside the 24 typical ones (`W`, `NOW`), so all drawing code works unchanged. Live roads are matched to the file's roads by end points and length (97.8% on 2026-12-20; the rest are roads the file has never seen). Reach gives roads without a bus in the last hour their typical speed, shifted by how much the measured roads differ from usual. The tab only asks while Live is on screen. Moving the timeline goes back to Typical. "Usual" is the typical hour that most of those 60 minutes fall in, not the current clock hour. The source updated about every 11 minutes when measured.
+
 
 It uses the game's map, camera and zoom, with the roads drawn in paler colours (`quiet`) so the speeds stand out. Its colours and cards follow the game's. **Reach** runs Dijkstra from one stop for each hour from 6 am to 9 pm, then draws every road point in its real direction but at a distance set by its riding time. Changing buses means walking up to 200 m, or 600 m between stops with the same name. Waiting is not counted. Roads without a bus in some hour use their own usual speed, adjusted by how the whole city changes.
 

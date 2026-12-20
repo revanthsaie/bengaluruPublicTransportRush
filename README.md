@@ -7,8 +7,8 @@ roads, commuters follow a time-of-day gravity model, and each game starts in a
 random neighbourhood with the map opening up day by day.
 
 The **Live** tab shows where Bengaluru's real BMTC buses are, 2 to 3 minutes
-behind, with stats for nerds. The **Pulse** tab replays a day of measured bus
-speeds and traffic jams.
+behind, with stats for nerds. The **Pulse** tab shows bus speeds and traffic
+jams, for a typical day or right now.
 
 ## Play
 
@@ -66,19 +66,25 @@ python src/pipeline/bmtc_routes.py
 - The game stands still while you look. Nothing is requested when the tab is closed or hidden.
 
 ## Pulse tab
-Three moving pictures of measured bus history:
+**Typical** shows measured history in three moving pictures:
 
 - **Speed:** every road coloured by its typical bus speed, hour by hour.
 - **Reach:** the city redrawn in minutes instead of kilometres. It swells at rush hour. Tap the map to start from another stop.
 - **Jams:** how often traffic police found a jam at 558 places, for every hour of the week.
 
-Fetch the history first (about 8 MB; it stays on your computer):
+**Live** shows the last 60 minutes instead, and refreshes every 5 minutes:
+
+- **Speed:** how fast buses move now. **Against usual** shows which roads are slower or faster than at this hour on a typical day.
+- **Reach:** how far you get in 45 minutes at today's speeds.
+- **Alerts:** what Bengaluru Traffic Police report now: breakdowns, diversions, road works, events.
+
+Live needs the history file too. Fetch it first (about 8 MB; it stays on your computer):
 
 ```bash
 python src/pipeline/bus_pulse.py
 ```
 
-- Drag the timeline to any hour. `Space` plays and pauses, the arrow keys step.
+- Drag the timeline to any hour (this leaves Live). `Space` plays and pauses, the arrow keys step.
 - The moving white dashes show measured speeds. They are not recordings of individual buses.
 - The game stands still while you look.
 
