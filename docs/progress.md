@@ -194,3 +194,8 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 **Done:** the code moved from MIT to its own licence ([LICENSE](../LICENSE)): no commercial use, the same licence for anything that includes it, and changes offered back here. The repo had been public under MIT for a short time, so the history from v0.4.1 on was rewritten to carry the new licence, and the GitHub repo was recreated. A copy someone took in that time stays under MIT.
 
 **Note:** commit IDs from v0.4.1 on changed. Dates, authors and titles did not. No lawyer has checked the licence.
+
+### Checked the data terms (same day)
+**Done:** read every term reclaim.city, BMTC and Bengaluru Traffic Police publish and compared them with the code. The table is in [DATA_LICENSES.md](../DATA_LICENSES.md). Request limits were already kept. Fixed: credit links, script names, and where the route file is downloaded from.
+
+**Open:** no licence is stated for live positions and bus speeds. An issue for reclaim.city is drafted, and the user posts it. The hourly job and a public site wait for the answer.

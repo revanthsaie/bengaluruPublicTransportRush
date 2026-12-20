@@ -25,11 +25,12 @@ from pathlib import Path
 
 from shapely import LineString
 
-URL = "https://maps.reclaim.city/gtfs/bengaluru.zip"
+# reclaim.city asks for bulk downloads to come from GitHub, not from its own small server
+URL = "https://raw.githubusercontent.com/reclaimchennai/India_GTFS/main/karnataka/bengaluru/bus.zip"
 DATA = Path(__file__).resolve().parents[1] / "data"
 SOURCE = "BMTC; Vonter/bmtc-gtfs via reclaim.city, ODbL"
 DETAIL_M = 8  # a path may be off by this many metres after leaving out points that hardly matter
-HEADERS = {"User-Agent": "Mozilla/5.0"}
+HEADERS = {"User-Agent": "hobby-bus-map/1.0 (noncommercial)"}
 
 
 class RemoteFile(io.RawIOBase):

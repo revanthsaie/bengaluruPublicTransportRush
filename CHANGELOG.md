@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+### Changed
+- The code moved from MIT to its own noncommercial, share-back licence
+- Credits in Live and Pulse link to reclaim.city's map, as its notes ask, and name Bengaluru Traffic Police
+- The data scripts name themselves, and the route file comes from GitHub instead of reclaim.city's server
+
 ## v0.7.2 — 2026-12-20
 ### Fixed
 - Pulse tab: Play, the arrow keys and the timeline no longer switch Live to Typical. Play is hidden in Live, which shows one hour

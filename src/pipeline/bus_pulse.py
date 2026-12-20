@@ -30,7 +30,7 @@ HOURS = (1, 5, 8, 12, 15, 18, 21)
 
 def get(path: str) -> dict:
     """Read one JSON answer from the API."""
-    request = urllib.request.Request(API + path, headers={"Accept-Encoding": "gzip", "User-Agent": "Mozilla/5.0"})
+    request = urllib.request.Request(API + path, headers={"Accept-Encoding": "gzip", "User-Agent": "hobby-bus-map/1.0 (noncommercial)"})
     with urllib.request.urlopen(request, timeout=90) as reply:
         body = reply.read()
         return json.loads(gzip.decompress(body) if reply.headers.get("Content-Encoding") == "gzip" else body)

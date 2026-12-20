@@ -17,7 +17,7 @@ Parked ideas. Not built until the current milestone is done.
   3. The job: save the last 60 minutes once an hour. GitHub may delay or drop scheduled runs, most often at the start of an hour, and stops them after 60 days without activity in the repo ([GitHub docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)), so run it off the hour
   4. Play in Live: replay the saved hours and mark missing ones as "not recorded"
 - **Before a public site:**
-  - Ask BMTC and reclaim.city about the live feed. Every visitor's browser asks their small server directly
+  - Ask reclaim.city about the live feed: every visitor's browser asks their small server directly. Ask BMTC and Bengaluru Traffic Police too: their websites allow republishing only with permission by email
   - Decide how Pulse gets its history: `pulse.json` is git-ignored, so a public copy shows "No bus history yet" with a developer's instruction
   - Host it on a static host that compresses files (`python -m http.server` is for this Mac only). First load: 1.7 MB, about 0.7 MB compressed
   - Try it in Safari and Firefox, and on a real iPhone and Android phone. So far only Chromium was tested
