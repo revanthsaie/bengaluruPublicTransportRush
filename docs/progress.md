@@ -167,3 +167,15 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 1. Open Pulse on or after 26 Dec and check that it says "2 of 8 weeks".
 2. Publish on GitHub (steps in TODO.md).
 3. Choose the next milestone from BACKLOG.md.
+
+## 2026-12-20: stress test
+**Done:** tested the game, Live and Pulse for production. About 60 simulated games with random drawing, deleting, zooming, pinching and resizing: no lost buses or commuters, no broken lines, no crash. Broken data, blocked storage, tiny windows and keyboard use did break things; all of that is fixed and tested again (see CHANGELOG, Unreleased). Memory stays flat over 150 rounds of tab switching, and a day 13 game with 70 stops draws every frame within 16 ms.
+
+**Not tested:** Safari, Firefox, a real phone, and many visitors at once.
+
+**Where we stopped:** branch `fix/stress-test`, committed, not merged.
+
+**Next steps:**
+1. Merge `fix/stress-test` into `develop`, then tag v0.7.1.
+2. Before going public: the "Before a public site" list in BACKLOG.
+3. On or after 26 Dec: check that Pulse says "2 of 8 weeks".

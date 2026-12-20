@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+### Fixed
+- The game now starts, and shows its game-over window, in browsers that block or run out of storage
+- One failed frame no longer freezes the whole page until a reload
+- The map no longer breaks after the window has been made very small
+- Space presses the button you reached with Tab, and still pauses after a mouse click on another button. Holding Space or M switches once only
+- Live tab: one broken bus record, or a feed with a wrong clock, no longer stops the updates
+- Pulse tab, Live: missing police alerts or a missing city speed no longer take the bus speeds down with them
+- Pulse tab: a damaged history file gives a message instead of "Loading…" for ever
+
 ## v0.7.0 — 2026-12-20
 ### Changed
 - Pulse tab: "typical" is now a rolling window of up to 8 weeks instead of one fixed week. The page adds a 7-day copy each week you open it

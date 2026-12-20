@@ -1,5 +1,9 @@
 # Lessons
 
+- **Ask for the next frame first.** The drawing loop asked for its next frame on its last line, so a single error anywhere in it froze the page for good. One missing number in a live answer was enough.
+- **Treat outside data as optional, piece by piece.** Three answers were fetched together, so a failure in the least important one (police alerts) hid the other two. Now only the speeds are required.
+- **Test with broken data, not only with no data.** Offline and "server error" already worked; a single empty record, a wrong clock and a damaged file did not.
+
 - **Don't mix number precisions in a comparison.** Route times were calculated in full precision but stored in half, so a time could look better than its own stored copy. The search kept "improving" for ever and froze the page. Store a value as precisely as you compare it.
 
 - **Correct data can still look broken.** The first Live tab was as fresh as possible, but stood still 93% of the time, so it seemed frozen. Watch a live view for a full minute as a user would, and always show when the next update is due.

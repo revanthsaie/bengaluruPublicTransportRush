@@ -24,6 +24,7 @@ const LIVE_CFG = {
   detour: [2.2, 150],             // a road may be this many times the straight line, plus these metres; longer means it is the wrong one
   keepLeft: 3,                    // metres left of the middle of the road, so buses in opposite directions don't overlap
   fresh: 5, old: 15,              // minutes: fully coloured up to `fresh`, faint after `old`
+  ahead: 86400,                   // seconds: a feed or position further in the future than this has a broken clock
   stopped: 4,                     // minutes without a new feed before we say it has stopped
   offRoute: 250,                  // metres: further than this from its route, a bus is not following it
   routeColour: '#7c3aed',
@@ -34,7 +35,7 @@ const LIVE_CFG = {
 /** Build the Live tab. Returns the few things index.html needs. */
 function makeLive() {
   const buses = new Map();        // bus id -> bus, as of the newest feed
-  let routes = {};                // route id -> [number, ends]
+  let routes = Object.create(null);                // route id -> [number, ends]
   let shown = null;               // Set of route ids to show, or null for all
   let oneRoute = false;           // true when `shown` is a single route number, so labels would only repeat it
   let picked = null;              // id of the clicked bus
@@ -48,13 +49,12 @@ function makeLive() {
   const R = Math.min(LIVE_CFG.reveal, half);
   // On wide screens the panel covers the left side, so aim a little to the west: the city then sits beside it.
   // On phones it covers the top, so aim north: the city then sits below it.
-  const panel = () => VW > 640 ? Math.max(0, Math.min(300, VW - (VH - 150))) / 2 / (Math.min(VW, VH - 150) / (2 * R * 1.06)) : 0;
-  const area = { get centre() { return { x: -panel(), y: VW > 640 ? 0 : -80 / (Math.min(VW, VH - 150) / (2 * R * 1.06)) }; }, reveal: R, revealShown: R, reach: half, zoomed: false };
+  const panel = () => VW > 640 ? Math.max(0, Math.min(300, VW - (VH - 150))) / 2 / scaleFor(R) : 0;
+  const area = { get centre() { return { x: -panel(), y: VW > 640 ? 0 : -80 / scaleFor(R) }; }, reveal: R, revealShown: R, reach: half, zoomed: false };
   const onMap = b => Math.max(Math.abs(b.x), Math.abs(b.y)) <= half;
 
   const [LON0, LAT0] = DATA.origin, M_LAT = 110574, M_LON = 111320 * Math.cos(LAT0 * Math.PI / 180);   // as in build_city.py
   const nowS = () => Date.now() / 1000;
-  const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const median = a => a.length ? a.sort((x, y) => x - y)[a.length >> 1] : 0;
   const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '–';
   const num = n => n.toLocaleString('en-IN');
@@ -110,14 +110,15 @@ function makeLive() {
   /** Merge a new feed into what is on the map. */
   function take(pos, info) {
     const list = pos.entity, time = +pos.header?.timestamp;
-    if (!Array.isArray(list) || !time) throw new Error('unexpected feed');
+    // Refuse a time in the far future: every later feed would look older than it and be ignored.
+    if (!Array.isArray(list) || !time || time > nowS() + LIVE_CFG.ahead) throw new Error('unexpected feed');
     if (time < feed.time) return;                                  // an older copy from a cache
     const seen = new Set(), t = performance.now() / 1000, first = !buses.size;
     let fresh = 0;
     for (const e of list) {
-      const v = e.vehicle, p = v?.position;
-      if (!p || !Number.isFinite(p.latitude) || !Number.isFinite(p.longitude)) continue;
-      const x = (p.longitude - LON0) * M_LON, y = (LAT0 - p.latitude) * M_LAT, at = +v.timestamp || time;
+      const v = e?.vehicle, p = v?.position;
+      if (!p || !e.id || !Number.isFinite(p.latitude) || !Number.isFinite(p.longitude)) continue;
+      const x = (p.longitude - LON0) * M_LON, y = (LAT0 - p.latitude) * M_LAT, at = v.timestamp < time + LIVE_CFG.ahead ? +v.timestamp || time : time;
       const extra = info?.[e.id];
       let b = buses.get(e.id);
       if (!b) { buses.set(e.id, b = { id: e.id, x, y, at, fromX: x, fromY: y, fromAt: at, wasX: x, wasY: y, glideAt: -999, glideFor: 1, road: null, rest: null, snap: null, kmh: null, moved: null }); fresh++; }
@@ -135,8 +136,8 @@ function makeLive() {
       }
       b.bearing = (p.bearing ?? 0) * Math.PI / 180;
       b.onTrip = !!v.trip;
-      if (extra) { b.way = extra.working || ''; b.status = extra.status; b.service = extra.service; b.ac = extra.ac; }
-      b.trip = v.trip?.tripId || '';
+      if (extra) { b.way = String(extra.working || ''); b.status = extra.status; b.service = extra.service; b.ac = extra.ac; }
+      b.trip = String(v.trip?.tripId || '');
       b.route = v.trip?.routeId || (b.way || '').split('~')[0];
       seen.add(e.id);
     }
@@ -542,12 +543,12 @@ function makeLive() {
   document.addEventListener('visibilitychange', () => { if (isOpen && !document.hidden) resume(); });
 
   let named = null;               // route names are read once, when first needed
-  const loadNames = () => named ??= fetch('data/bmtc_routes.json').then(r => r.json())
-    .then(d => { routes = d.routes; if (buses.size) renderStats(); }).catch(() => { named = null; });
+  const loadNames = () => named ??= fetch('data/bmtc_routes.json', { cache: 'no-cache' }).then(r => r.json())
+    .then(d => { routes = Object.assign(Object.create(null), d.routes); if (buses.size) renderStats(); }).catch(() => { named = null; });
 
   let asking = null, pathsFailed = false;   // route paths are 3.9 MB, so they are read at the first click on a bus
-  const loadPaths = () => asking ??= fetch('data/bmtc_paths.json').then(r => r.json())
-    .then(d => { book = d; pathsFailed = false; }).catch(() => { asking = null; pathsFailed = true; }).then(renderPick);
+  const loadPaths = () => asking ??= fetch('data/bmtc_paths.json', { cache: 'no-cache' }).then(r => r.json())
+    .then(d => { for (const k of ['paths', 'other', 'usual']) d[k] = Object.assign(Object.create(null), d[k]); book = d; pathsFailed = false; }).catch(() => { asking = null; pathsFailed = true; }).then(renderPick);
 
   return {
     area, needsDraw, draw, pick,

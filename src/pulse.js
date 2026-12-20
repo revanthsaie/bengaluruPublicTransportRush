@@ -51,7 +51,7 @@ function makePulse() {
   const reach = { from: null, mins: [], now: null, blend: 0, share: [], nowMins: null, nowShare: 0, metresPerMin: 250 };
 
   // Aim so the city sits in the free space: beside the panel on wide screens, between panel and timeline on phones.
-  const fit = () => Math.min(VW, VH - 150) / (2 * C.reveal * 1.06);
+  const fit = () => scaleFor(C.reveal);
   const area = {
     get centre() { return { x: -(VW > 640 ? clamp(VW - (VH - 150), 0, 300) / 2 / fit() : 0), y: (VW > 640 ? 34 : -50) / fit() }; },
     reveal: C.reveal, revealShown: C.reveal, zoomed: false,
@@ -60,7 +60,6 @@ function makePulse() {
   const [LON0, LAT0] = DATA.origin, M_LAT = 110574, M_LON = 111320 * Math.cos(LAT0 * Math.PI / 180);   // as in build_city.py
   const toX = lon => (lon - LON0) * M_LON, toY = lat => (LAT0 - lat) * M_LAT;
   const lerp = (a, b, f) => a + (b - a) * f, smooth = f => f * f * (3 - 2 * f);
-  const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const num = n => n.toLocaleString('en-IN');
   const hourText = h => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`;
   /** The column of speeds on screen: the live one, or the typical hour under the clock. */
@@ -370,7 +369,7 @@ function makePulse() {
     waterlogging: ['💧', 'Waterlogging'], tree_fall: ['🌳', 'Fallen tree'], event: ['🎪', 'Event'], u_turn_change: ['↩️', 'U-turn change'], other: ['⚠️', 'Alert'] };
   /** The spot and the road lines of a GeoJSON shape, in map metres. */
   function shapeOf(geometry) {
-    const parts = geometry.type === 'GeometryCollection' ? geometry.geometries : [geometry], flat = ([lon, lat]) => [toX(lon), toY(lat)];
+    const parts = !geometry ? [] : geometry.type === 'GeometryCollection' ? geometry.geometries : [geometry], flat = ([lon, lat]) => [toX(lon), toY(lat)];
     const lines = parts.flatMap(p => p.type === 'LineString' ? [p.coordinates.map(flat)] : p.type === 'MultiLineString' ? p.coordinates.map(l => l.map(flat)) : []);
     const at = parts.find(p => p.type === 'Point');
     return { lines, at: at ? flat(at.coordinates) : lines[0]?.[lines[0].length >> 1] };
@@ -382,6 +381,7 @@ function makePulse() {
     const h = Math.floor((at / 36e5 - 0.5 + 5.5) % 24);
     for (let r = 0; r < M.n; r++) speed[r * W + NOW] = usual[r] = buses[r] = 0;
     for (const f of roads.features) {
+      if (!f?.geometry) continue;
       const p = f.properties, r = M.byEnds.get(endsKey(f.geometry.coordinates.flat().map(v => Math.round(v * 1e5)), p.length_m));
       if (r === undefined || !(p.speed_kmph_now > 0)) continue;
       matched++; speed[r * W + NOW] = p.speed_kmph_now; buses[r] = p.buses_last_hour; usual[r] = speed[r * W + h];
@@ -391,9 +391,9 @@ function makePulse() {
     const shift = pace.sort((a, b) => a - b)[pace.length >> 1] || 1;
     for (let r = 0; r < M.n; r++) filled[r * W + NOW] = speed[r * W + NOW] || filled[r * W + h] * shift;
     L = {
-      hour: h, kmph: city.median_kmph_now, matched, total: roads.features.length,
+      hour: h, kmph: city.median_kmph_now || null, matched, total: roads.features.length,
       firm: pace.length, slower: pace.filter(f => f < 0.9).length, faster: pace.filter(f => f > 1.1).length, at, got: Date.now(),
-      alerts: alerts.features.map(f => ({ ...f.properties, ...shapeOf(f.geometry), kind: ALERTS[f.properties.type] || ALERTS.other })).filter(a => a.at).sort((a, b) => b.start - a.start),
+      noAlerts: !alerts, alerts: (alerts?.features || []).map(f => ({ ...f?.properties, ...shapeOf(f?.geometry), kind: Object.hasOwn(ALERTS, f?.properties?.type) ? ALERTS[f.properties.type] : ALERTS.other })).filter(a => a.at).sort((a, b) => b.start - a.start),
     };
     layers = layers.filter(l => l.hour !== NOW); pool = { hour: -1 }; dashes = [];
     if (reach.mins.length) reachNow();
@@ -406,7 +406,7 @@ function makePulse() {
     if (!live || !shown || !D || asking || document.hidden || Date.now() < askAt) return;
     asking = true;
     try {
-      const [roads, city, alerts] = await Promise.all([ask('/speeds?when=now&limit=20000'), ask('/speeds/city'), ask('/alerts')]);
+      const [roads, city, alerts] = await Promise.all([ask('/speeds?when=now&limit=20000'), ask('/speeds/city'), ask('/alerts').catch(() => null)]);   // speeds and Reach work without the alerts
       useLive(roads, city, alerts);
       failed = false; askAt = Date.now() + C.refreshSecs * 1000;
     } catch (err) { console.warn('live speeds', err); failed = true; askAt = Date.now() + C.retrySecs * 1000; }
@@ -562,15 +562,16 @@ function makePulse() {
     if (!L) return ['Now', failed ? '' : 'Asking for the last hour…', trouble, ''];
     const old = Date.now() - L.at > 30 * 60e3, end = `${old ? '<span class="warn">Old figures:</span> measured' : 'Measured'} up to ${timeOf(L.at)}.${trouble}`;
     if (scene === 'speed') {
-      const usual = D.cityKmph[L.hour], gap = Math.round((L.kmph / usual - 1) * 100), hour = hourText(L.hour);
-      const words = Math.abs(gap) < 3 ? `About as fast as usual for ${hour}` : `${Math.abs(gap)}% ${gap < 0 ? 'slower' : 'faster'} than usual for ${hour} (${usual.toFixed(1)})`;
+      const usual = D.cityKmph[L.hour], hour = hourText(L.hour), gap = L.kmph ? Math.round((L.kmph / usual - 1) * 100) : null;
+      const words = gap === null ? `The source gives no city-wide speed right now; usually ${usual.toFixed(1)} km/h at ${hour}` : Math.abs(gap) < 3 ? `About as fast as usual for ${hour}` : `${Math.abs(gap)}% ${gap < 0 ? 'slower' : 'faster'} than usual for ${hour} (${usual.toFixed(1)})`;
       const roads = compare ? `Of ${num(L.firm)} stretches with ${C.firmBuses} or more buses, ${num(L.slower)} are over 10% slower than usual and ${num(L.faster)} over 10% faster.` : `Buses ran on ${num(L.matched)} stretches in the last 60 minutes.`;
-      return ['Now', `${L.kmph.toFixed(1)} km/h`, `${words}. ${roads} ${end}`, ''];
+      return ['Now', gap === null ? 'No city speed' : `${L.kmph.toFixed(1)} km/h`, `${words}. ${roads} ${end}`, ''];
     }
     if (scene === 'reach') {
       const usual = reach.share[L.hour];
       return ['Now', `${Math.round(reach.nowShare)}% of stops`, `within ${C.reachMins} minutes on a bus from ${stopName(reach.from)}${usual === undefined ? '' : `, usually ${Math.round(usual)}% at ${hourText(L.hour)}`}. ${Math.round(L.matched / M.n * 100)}% of roads are measured live, the rest estimated. Tap the map to start from there. ${end}`, ''];
     }
+    if (L.noAlerts) return ['Now', '', `<span class="warn">Can't reach the police alerts.</span> Trying again every 5 minutes.`, ''];
     const news = L.alerts.filter(isNews), rows = (news.length ? news : L.alerts).slice(0, 5);
     return ['Now', L.alerts.length === 1 ? '1 police alert' : `${L.alerts.length} police alerts`, L.alerts.length ? `${news.length ? `${news.length} from the last 3 days` : 'None from the last 3 days'}; the rest are long-running works and rules. Tap a pin for details.${trouble}` : `Bengaluru Traffic Police have no alert in force.${trouble}`,
       rows.map(a => `<div class="row alert"><span>${a.kind[0]} ${esc(placeOf(a))}</span></div>`).join('')];
@@ -690,7 +691,8 @@ function makePulse() {
     ask.onupgradeneeded = () => ask.result.createObjectStore('weeks', { keyPath: 'until' });
     ask.onerror = () => fail(ask.error);
     ask.onsuccess = () => {
-      const db = ask.result, t = db.transaction('weeks', mode), result = act(t.objectStore('weeks'));
+      const db = ask.result; let t, result;
+      try { t = db.transaction('weeks', mode); result = act(t.objectStore('weeks')); } catch (err) { db.close(); fail(err); return; }
       t.oncomplete = () => { db.close(); ok(result.result); };
       t.onabort = () => { db.close(); fail(t.error); };
     };
@@ -740,7 +742,7 @@ function makePulse() {
 
   /** Read the first copy and the saved ones, show them, then look for a new week. */
   async function load() {
-    const reply = await fetch('data/pulse.json');
+    const reply = await fetch('data/pulse.json', { cache: 'no-cache' });
     if (!reply.ok) throw new Error(`pulse: ${reply.status}`);
     jamsFile = await reply.json();
     const { cityKmph, stops, roads, speedsUntil: until } = jamsFile;
