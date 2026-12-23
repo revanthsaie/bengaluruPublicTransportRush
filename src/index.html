@@ -96,7 +96,7 @@
   #puKey { margin:10px 0 6px; font-size:11px; color:var(--sub); }
   #puKey i { display:block; height:6px; border-radius:3px; margin-bottom:3px; }
   #puKey div { display:flex; justify-content:space-between; }
-  #pulseBar { position:fixed; left:12px; right:12px; bottom:24px; align-items:center; gap:12px; }
+  #pulseBar { position:fixed; left:12px; right:12px; bottom:30px; align-items:center; gap:12px; }
   body.pulse #pulseBar { display:flex; }
   #pulseBar button { flex:none; width:40px; height:40px; padding:0; }
   #puTime { flex:1; min-width:0; height:94px; cursor:ew-resize; border-radius:6px; } #puTime.still { cursor:default; }
@@ -105,12 +105,12 @@
   @media (max-width:640px) {
     .panel { left:8px; right:8px; width:auto; max-height:48%; }
     body.side #zoom { top:auto; bottom:52px; transform:none; }
-    body.pulse #zoom { bottom:150px; }
+    body.pulse #zoom { bottom:164px; }
     #zoom { right:8px; }
     body.pulse .panel { max-height:34%; }
     body.pulse #puWorst, body.pulse #puWeeks { display:none; }
     #puClock, #puFigure { display:inline-block; margin:8px 6px 2px 0; }
-    #pulseBar { left:8px; right:8px; bottom:34px; gap:8px; padding:8px; } #puTime { height:84px; }
+    #pulseBar { left:8px; right:8px; bottom:48px; gap:8px; padding:8px; }   /* above the three-line credit */ #puTime { height:84px; }
     #top, #bottom { gap:6px; padding-left:8px; padding-right:8px; }
     #bottom { padding-bottom:34px; }
     #attr { left:0; right:0; bottom:0; font-size:9px; text-align:center; border-radius:0; }
@@ -150,7 +150,7 @@
   <button id="bOut" title="Zoom out (−)">−</button>
   <button id="bFit" title="Show the whole map (0)">⤢</button>
 </div>
-<div id="attr">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · Census 2011 wards: <a href="https://github.com/suvajit/opendata" target="_blank" rel="noopener">suvajit</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>, adapted)<span class="liveOnly"> · Live buses: BMTC via <a href="https://maps.reclaim.city/bmtc/" target="_blank" rel="noopener">reclaim.city</a> (unofficial, not affiliated with BMTC) · Routes: <a href="https://github.com/Vonter/bmtc-gtfs" target="_blank" rel="noopener">bmtc-gtfs</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>, some contents © BMTC)</span><span class="pulseOnly"> · BMTC bus speeds, and Bengaluru Traffic Police alerts and jam checks, via <a href="https://maps.reclaim.city/bmtc/" target="_blank" rel="noopener">reclaim.city</a> (unofficial, not affiliated with BMTC)</span></div>
+<div id="attr">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · Census 2011 wards: <a href="https://github.com/suvajit/opendata" target="_blank" rel="noopener">suvajit</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>, adapted)<span class="liveOnly"> · Live buses: BMTC via <a href="https://maps.reclaim.city/bmtc/" target="_blank" rel="noopener">reclaim.city</a> (unofficial, not affiliated with BMTC) · Routes: <a href="https://github.com/Vonter/bmtc-gtfs" target="_blank" rel="noopener">bmtc-gtfs</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>, some contents © BMTC)</span><span class="pulseOnly"> · Bus speeds: <a href="https://maps.reclaim.city/bmtc/" target="_blank" rel="noopener">reclaim.city</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), from BMTC buses · Alerts and jam checks: Bengaluru Traffic Police, via reclaim.city · Unofficial, not affiliated with BMTC</span></div>
 
 <div id="toast"></div>
 <div id="modal" class="hidden"><div class="sheet" id="sheet"></div></div>

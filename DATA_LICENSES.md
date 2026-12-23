@@ -14,11 +14,25 @@ If you reuse or change a data file, credit its source and share your version und
 **Why population is in its own file:** the map and the census figures each ask for changes to be shared under their own licence, so they are kept as separate datasets. Versions before v0.4.1 in the Git history had the population figures as a column inside `bengaluru.json`.
 
 ## Live bus positions, speeds, jams and alerts
-Not part of this repository. The player's browser reads them from [reclaim.city](https://maps.reclaim.city/bmtc/), an unofficial service run by volunteers, when the Live or Pulse tab is open. `src/pipeline/bus_pulse.py` saves a copy of the speeds and jams into a git-ignored file, and the Pulse tab keeps up to 8 weekly copies of the speeds in the player's own browser.
+Not part of this repository (yet). The player's browser reads them from [reclaim.city](https://maps.reclaim.city/bmtc/), an unofficial service run by volunteers, when the Live or Pulse tab is open. `src/pipeline/bus_pulse.py` saves a copy of the speeds and jams into a git-ignored file, and the Pulse tab keeps up to 8 weekly copies of the speeds in the player's own browser.
 
-The positions and speeds come from BMTC's buses. The alerts and jam checks come from Bengaluru Traffic Police.
+**What reclaim.city allowed** ([reply on 2026-12-22](https://github.com/reclaimchennai/India_GTFS/issues/6#issuecomment-7940597797)):
 
-**What the published terms say** (read on 2026-12-20):
+| Data | Owner | Licence | What we may do |
+|---|---|---|---|
+| Bus speeds (typical and last 60 minutes) | reclaim.city's own measurements of BMTC buses | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Save them every hour and publish them here with credit, kept as long as we like |
+| Live bus positions | BMTC | None given: reclaim.city can't license them for BMTC | Show them live; don't save or publish them until BMTC agrees |
+| Police alerts and jam checks | Bengaluru Traffic Police | None given | Show them live; don't save or publish them until the police agree |
+
+Also from that reply:
+- A public site may let each visitor's browser call reclaim.city at the current rates. If it gets busy, cache on our side with one request every 15 to 30 s, and get in touch before heavy use.
+- The 8 weekly copies in the browser are fine.
+- Credit reclaim.city with a link, and name BMTC for the live positions.
+- The feeds come with no guarantee and can change or stop without notice.
+
+**Still to ask:** BMTC about the live positions, and Bengaluru Traffic Police about their alerts and jam checks. Both websites allow republishing only with permission by email ([BMTC](https://mybmtc.karnataka.gov.in/copyright-policy/en), [police](https://btp.karnataka.gov.in/en)).
+
+**Published terms we follow** (read on 2026-12-20):
 
 | Term | Where | What this project does |
 |---|---|---|
@@ -26,11 +40,6 @@ The positions and speeds come from BMTC's buses. The alerts and jam checks come 
 | At most 120 API requests a minute per address; don't poll in a loop | [API docs](https://api.reclaim.city/docs/) | 3 requests every 5 minutes while Pulse Live is open |
 | Download large files from GitHub, not their server | [API docs](https://api.reclaim.city/docs/) | `bmtc_routes.py` does |
 | Scripts should name themselves | [API docs](https://api.reclaim.city/docs/) | Both scripts do |
-| Credit "reclaim.city" with a link to the map | [BMTC map notes](https://maps.reclaim.city/bmtc/llms.txt) | In the credit line of both tabs |
-| "Each source keeps its owner's terms" | [API docs](https://api.reclaim.city/docs/) | See the next row |
-| Information on their websites may be republished only with permission by email | [BMTC](https://mybmtc.karnataka.gov.in/copyright-policy/en) and [Bengaluru Traffic Police](https://btp.karnataka.gov.in/en) | Nothing from either website is stored here. Whether this policy covers the app and dashboard data behind reclaim.city is not stated |
-
-**What we could not find:** a licence for the live positions or the bus speeds, a rule on saving or republishing them, a rule on public sites whose visitors all call the API, and whether BMTC's or the Traffic Police's permission is also needed. So no copy of this data is published here, and these questions have to be answered before a public site or any recording.
 
 ## Not affiliated
 This is an independent hobby project. It is not made, approved or supported by BMTC, OpenStreetMap or reclaim.city. Don't rely on it to catch a bus.

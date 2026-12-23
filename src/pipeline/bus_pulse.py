@@ -11,7 +11,8 @@ Writes src/data/pulse.json with two histories, both from reclaim.city's open tra
 Run it once: the Pulse tab uses this as its first copy and then adds a newer one each week
 by itself (addWeek in src/pulse.js asks for the same data, so change both together).
 
-The file is git-ignored: the API does not state a licence for passing the data on. Run
+The file is git-ignored: the speeds are reclaim.city's, under CC BY 4.0, but the jams are
+Bengaluru Traffic Police's, who have not been asked yet (see DATA_LICENSES.md). Run
 this to make your own copy (about 8 MB of downloads, so please don't run it in a loop):
 
     python src/pipeline/bus_pulse.py

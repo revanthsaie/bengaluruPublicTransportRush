@@ -199,3 +199,8 @@ Zoom and pan were added right after, on `feature/zoom-pan` (built on top of `fea
 **Done:** read every term reclaim.city, BMTC and Bengaluru Traffic Police publish and compared them with the code. The table is in [DATA_LICENSES.md](../DATA_LICENSES.md). Request limits were already kept. Fixed: credit links, script names, and where the route file is downloaded from.
 
 **Open:** no licence is stated for live positions and bus speeds. An issue for reclaim.city is drafted, and the user posts it. The hourly job and a public site wait for the answer.
+
+### reclaim.city replied (2026-12-22)
+**Done:** recorded their [answer](https://github.com/reclaimchennai/India_GTFS/issues/6#issuecomment-7940597797) in DATA_LICENSES.md and changed the Pulse credit to name the speeds' licence (CC BY 4.0) and the police.
+
+**Next:** finish v0.8 (vs BMTC). Then the hourly speed recording, which is now allowed. Before a public site, ask BMTC and the police.
